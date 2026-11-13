@@ -2,7 +2,7 @@
 
 CUS09 Proveedores · CUS15 Solicitud de reposición · CUS16 Generar orden de compra
 (c_GenerarOrden, c_CalcularTotal) · CUS17 Consultar órdenes · CUS18 Anular orden.
-La recepción de mercadería (CUS19) llega en E8.
+CUS19 Registrar recepción de mercadería (c_RegistrarRecepcion).
 """
 
 from decimal import Decimal, InvalidOperation
@@ -18,7 +18,8 @@ from core.models import Sede
 from core.services import filtrar_por_estado
 
 from .models import (
-    DetalleOrdenCompra, EstadoOrden, EstadoSolicitud, OrdenCompra, Proveedor, SolicitudReposicion,
+    DetalleNotaRecepcion, DetalleOrdenCompra, EstadoOrden, EstadoSolicitud, NotaRecepcion, OrdenCompra, Proveedor,
+    SolicitudReposicion,
 )
 
 
@@ -314,3 +315,99 @@ def anular_orden(encargado, orden):
         orden.save(update_fields=["estado"])
         SolicitudReposicion.objects.filter(orden_compra=orden).update(estado=EstadoSolicitud.PENDIENTE, orden_compra=None)
     return orden
+
+
+# ---------------------------------------------------------------------------
+# CUS19 Registrar recepción de mercadería (c_RegistrarRecepcion) — Almacenero de la sede de destino
+# ---------------------------------------------------------------------------
+
+ESTADOS_POR_RECIBIR = [EstadoOrden.EMITIDA, EstadoOrden.RECIBIDA_PARCIALMENTE]
+
+
+def obtener_ordenes_pendientes(sede):
+    """Paso 2: órdenes «Emitidas» o «Recibidas parcialmente» con destino a la sede (alterno 2.1 si no hay)."""
+    return (OrdenCompra.objects.filter(sede_destino=sede, estado__in=ESTADOS_POR_RECIBIR)
+            .select_related("proveedor").order_by("fecha"))
+
+
+def obtener_detalle_orden(pk, sede):
+    """Pasos 3–4: la orden elegida (solo si es de la sede y sigue pendiente) con lo pedido, recibido y pendiente."""
+    try:
+        orden = obtener_ordenes_pendientes(sede).filter(pk=int(pk)).first()
+    except (TypeError, ValueError):
+        return None, []
+    if orden is None:
+        return None, []
+    detalle = list(orden.detalles.select_related("producto").order_by("producto__nombre"))
+    return orden, detalle
+
+
+def ultimas_recepciones(sede, cantidad=5):
+    return (NotaRecepcion.objects.filter(orden_compra__sede_destino=sede)
+            .select_related("orden_compra__proveedor", "almacenero").order_by("-fecha", "-id")[:cantidad])
+
+
+def _entero_no_negativo(valor, nombre_producto, campo):
+    if valor in (None, ""):
+        return 0
+    try:
+        numero = int(str(valor).strip())
+    except (TypeError, ValueError):
+        raise DatosNoValidos(f"«{nombre_producto}»: ingrese un número entero.", campo=campo)
+    if numero < 0:
+        raise DatosNoValidos(f"«{nombre_producto}»: la cantidad no puede ser negativa.", campo=campo)
+    return numero
+
+
+def registrar_recepcion(almacenero, orden, cantidades, guia_remision, observaciones=""):
+    """c_RegistrarRecepcion (CUS19 pasos 5–8). Todo o nada (RNF08).
+
+    `cantidades` = {id del detalle de la orden: cantidad recibida (texto o número)}.
+    Valida (alterno 6.1: alguna supera lo pendiente, todas son cero o falta la guía), guarda la
+    nota NR-… solo con los productos recibidos, suma lo recibido a la orden, llama a c_ActualizarStock
+    (entrada por compra) y cambia el estado de la orden: «Recibida» si ya no falta nada o
+    «Recibida parcialmente» si aún falta algo (alterno 7.1).
+    """
+    from inventario.models import TipoMovimiento
+    from inventario.services import actualizar_stock
+
+    sede = getattr(almacenero, "sede", None)
+    if sede is None:
+        raise DatosNoValidos("Solo un almacenero con sede asignada puede registrar recepciones.")
+    guia = (guia_remision or "").strip()
+    if not guia:
+        raise DatosNoValidos("Ingrese el número de guía de remisión.", campo="guia_remision")       # 6.1
+
+    with transaction.atomic():
+        orden = OrdenCompra.objects.select_for_update().filter(pk=orden.pk).first()
+        if orden is None or orden.sede_destino_id != sede.pk or orden.estado not in ESTADOS_POR_RECIBIR:
+            raise DatosNoValidos("Esa orden ya no está pendiente de recepción en su sede.")
+        detalles = list(orden.detalles.select_for_update().select_related("producto"))
+        recibido = {}
+        for d in detalles:
+            campo = f"cantidad_{d.pk}"
+            cantidad = _entero_no_negativo(cantidades.get(d.pk, cantidades.get(str(d.pk))), d.producto.nombre, campo)
+            if cantidad > d.pendiente:                                                                 # 6.1
+                raise DatosNoValidos(f"«{d.producto.nombre}»: se ingresaron {cantidad} pero solo faltan {d.pendiente}.",
+                                     campo=campo)
+            if cantidad:
+                recibido[d.pk] = cantidad
+        if not recibido:                                                                               # 6.1
+            raise DatosNoValidos("Ingrese la cantidad recibida de al menos un producto.")
+
+        nota = NotaRecepcion.objects.create(orden_compra=orden, guia_remision=guia,
+                                            observaciones=(observaciones or "").strip(), almacenero=almacenero)
+        nota.asignar_numero()
+        for d in detalles:
+            cantidad = recibido.get(d.pk)
+            if not cantidad:
+                continue
+            DetalleNotaRecepcion.objects.create(nota=nota, producto=d.producto, cantidad_recibida=cantidad)
+            d.cantidad_recibida += cantidad
+            d.save(update_fields=["cantidad_recibida"])
+            actualizar_stock(d.producto, sede, cantidad, TipoMovimiento.ENTRADA_COMPRA, almacenero, nota.numero)
+
+        completa = all(d.pendiente == 0 for d in detalles)
+        orden.estado = EstadoOrden.RECIBIDA if completa else EstadoOrden.RECIBIDA_PARCIALMENTE        # 7.1
+        orden.save(update_fields=["estado"])
+    return nota

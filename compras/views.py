@@ -16,14 +16,13 @@ from core.errores import ErrorDeNegocio
 from core.mantenimiento import Columna, Mantenimiento, vista_cambiar_estado, vista_formulario, vista_lista
 from core.models import Sede
 from core.permisos import ALMACENERO, COMPRAS, rol_requerido
-from core.views import pagina_en_construccion
 from inventario.forms import FormularioBuscarProducto
 from inventario.services import buscar_producto, obtener_producto_activo, stock_en_sede
 
 from . import services
 from .forms import (
     FormularioEncabezadoOrden, FormularioFiltroOrdenes, FormularioProductoOrden, FormularioProveedor,
-    FormularioSolicitud,
+    FormularioRecepcion, FormularioSolicitud,
 )
 from .models import EstadoSolicitud, Proveedor
 
@@ -314,6 +313,41 @@ def orden_cancelar(request):
     return redirect("compras:ordenes")
 
 
+# --- CUS19 Registrar recepción de mercadería (i_RecepcionMercaderia → c_RegistrarRecepcion) ---
 @rol_requerido(ALMACENERO)
-def recepcion(request):  # CUS19 (i_RecepcionMercaderia) – se construye en E8
-    return pagina_en_construccion(request, "Recepción de mercadería", "CUS19", "E8")
+def recepcion(request):
+    """Paso 2: órdenes pendientes de la sede (alterno 2.1). Pasos 3–8: elegir orden, cantidades y guía."""
+    sede = request.user.sede
+    orden, detalle = services.obtener_detalle_orden(request.POST.get("orden") or request.GET.get("orden"), sede)
+    formulario = FormularioRecepcion(request.POST or None)
+    errores_filas, cantidades = {}, {}
+
+    if request.method == "POST":
+        if orden is None:
+            messages.error(request, "Esa orden ya no está pendiente de recepción en su sede.")
+            return redirect("compras:recepcion")
+        cantidades = {d.pk: request.POST.get(f"cantidad_{d.pk}", "") for d in detalle}
+        if formulario.is_valid():
+            try:
+                nota = services.registrar_recepcion(request.user, orden, cantidades,
+                                                    formulario.cleaned_data["guia_remision"],
+                                                    formulario.cleaned_data["observaciones"])
+            except ErrorDeNegocio as error:
+                if error.campo in formulario.fields:
+                    formulario.add_error(error.campo, error.mensaje)
+                elif error.campo:
+                    errores_filas[error.campo] = error.mensaje
+                else:
+                    formulario.add_error(None, error.mensaje)
+            else:
+                orden.refresh_from_db()
+                messages.success(request, f"Recepción {nota.numero} registrada. La orden {orden.numero} quedó "
+                                          f"«{orden.get_estado_display()}» y el stock de {sede} ya se actualizó.")
+                return redirect("compras:recepcion")
+
+    filas = [{"d": d, "campo": f"cantidad_{d.pk}", "error": errores_filas.get(f"cantidad_{d.pk}"),
+              "valor": cantidades.get(d.pk, d.pendiente)} for d in detalle]
+    return render(request, "compras/recepcion.html", {
+        "sede": sede, "ordenes": services.obtener_ordenes_pendientes(sede), "orden": orden, "filas": filas,
+        "formulario": formulario, "ultimas": services.ultimas_recepciones(sede),
+    })

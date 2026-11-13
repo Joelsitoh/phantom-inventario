@@ -44,6 +44,16 @@
     </tbody>
     <tfoot><tr class="fila-total"><th scope="row" colspan="5">Total</th><td class="num">{{ o.total|soles }}</td></tr></tfoot>
   </table>
+  {% with notas=o.notas_recepcion.all %}
+    {% if notas %}
+      <div class="comprobante-recepciones">
+        <p class="comprobante-subtitulo">Recepciones</p>
+        <ul>
+          {% for n in notas %}<li><span class="celda-codigo">{{ n.numero }}</span> {{ n.fecha|date:"d/m/Y H:i" }}, guía {{ n.guia_remision }}, recibió {{ n.almacenero.nombre_completo }}</li>{% endfor %}
+        </ul>
+      </div>
+    {% endif %}
+  {% endwith %}
   <p class="comprobante-nota">Montos sin IGV. La mercadería se registra al llegar a la sede con «Recepción de mercadería» (CUS19).</p>
 </article>
 {% endblock %}

@@ -74,3 +74,14 @@ class FormularioFiltroOrdenes(forms.Form):
                                        empty_label="Todos", widget=forms.Select(attrs={"class": "form-select"}))
     sede = forms.ModelChoiceField(label="Sede de destino", required=False, queryset=Sede.objects.all(),
                                   empty_label="Todas", widget=forms.Select(attrs={"class": "form-select"}))
+
+
+class FormularioRecepcion(ConErroresMarcados, forms.Form):
+    """CUS19 paso 5: datos de la guía (las cantidades de cada producto van en la tabla)."""
+
+    guia_remision = forms.CharField(label="N.° de guía de remisión", max_length=30, required=False,
+                                    widget=forms.TextInput(attrs={"class": "form-control", "autocomplete": "off",
+                                                                  "placeholder": "Ej. T001-000123"}))
+    observaciones = forms.CharField(label="Observaciones (opcional)", required=False,
+                                    widget=forms.Textarea(attrs={"class": "form-control", "rows": 2,
+                                                                 "placeholder": "Ej. caja con golpe, falta 1 unidad"}))

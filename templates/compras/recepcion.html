@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% load phantom %}
+{% block titulo %}Recepción de mercadería{% endblock %}
+{% block contenido %}
+<header class="encabezado">
+  <h1 class="titulo">Recepción de mercadería <span class="etiqueta-codigo">CUS19</span></h1>
+  <p class="texto-apoyo">Registra lo que llegó de cada orden de compra a {{ sede }}. El stock sube recién al registrar la recepción.</p>
+</header>
+
+<div class="dos-columnas">
+  <div class="columna-principal">
+    {# 1. Órdenes pendientes de la sede #}
+    <section class="panel" aria-labelledby="titulo-ordenes">
+      <h2 id="titulo-ordenes" class="panel-titulo"><span class="paso-numero">1</span> Órdenes pendientes de recepción</h2>
+      {% if ordenes %}
+        <div class="tabla-contenedor">
+          <table class="tabla tabla-compacta tabla-ajustada">
+            <thead><tr><th scope="col">Número</th><th scope="col">Fecha</th><th scope="col">Proveedor</th><th scope="col">Estado</th><th scope="col" class="col-acciones"><span class="visually-hidden">Seleccionar</span></th></tr></thead>
+            <tbody>
+              {% for o in ordenes %}
+                <tr{% if orden and o.pk == orden.pk %} class="fila-elegida"{% endif %}>
+                  <td class="celda-codigo">{{ o.numero }}</td>
+                  <td class="sin-salto">{{ o.fecha|date:"d/m/Y" }}</td>
+                  <td><strong>{{ o.proveedor.razon_social }}</strong></td>
+                  <td>{% include "compras/estado_orden.html" with estado=o.estado texto=o.get_estado_display %}</td>
+                  <td class="col-acciones">
+                    {% if orden and o.pk == orden.pk %}<span class="estado estado-emitida">Elegida</span>
+                    {% else %}<a href="?orden={{ o.pk }}" class="btn btn-sm btn-secundario boton-texto">Seleccionar</a>{% endif %}
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="vacio vacio-compacto">
+          <i class="bi bi-inbox vacio-icono" aria-hidden="true"></i>
+          <p class="vacio-titulo">No hay órdenes pendientes de recepción</p>
+          <p class="vacio-texto">Cuando Compras emita una orden para {{ sede }}, aparecerá aquí.</p>
+        </div>
+      {% endif %}
+    </section>
+
+    {# 2. Cantidades recibidas y guía #}
+    {% if orden %}
+      <section class="panel" aria-labelledby="titulo-recibir">
+        <h2 id="titulo-recibir" class="panel-titulo"><span class="paso-numero">2</span> Qué llegó de la orden {{ orden.numero }}</h2>
+        <p class="texto-apoyo mt-0 mb-3">{{ orden.proveedor.razon_social }}. Escribe lo que llegó de cada producto; deja 0 en lo que no vino.</p>
+        <form method="post" novalidate data-envio-con-carga>
+          {% csrf_token %}
+          <input type="hidden" name="orden" value="{{ orden.pk }}">
+          {% if formulario.non_field_errors %}
+            <div class="alerta alerta-danger" role="alert"><i class="bi bi-x-octagon-fill" aria-hidden="true"></i><span class="alerta-texto">{% for e in formulario.non_field_errors %}{{ e }} {% endfor %}</span></div>
+          {% endif %}
+          <div class="tabla-contenedor mb-3">
+            <table class="tabla tabla-ajustada">
+              <thead><tr><th scope="col">Producto</th><th scope="col" class="num">Pedido</th><th scope="col" class="num">Ya recibido</th><th scope="col" class="num">Pendiente</th><th scope="col" class="num">Recibido ahora</th></tr></thead>
+              <tbody>
+                {% for f in filas %}
+                  <tr>
+                    <td><span class="celda-producto">{{ f.d.producto.nombre }}</span><span class="celda-detalle celda-codigo">{{ f.d.producto.codigo }}</span></td>
+                    <td class="num">{{ f.d.cantidad }}</td>
+                    <td class="num texto-tenue">{{ f.d.cantidad_recibida }}</td>
+                    <td class="num celda-total">{{ f.d.pendiente }}</td>
+                    <td class="num">
+                      <label class="visually-hidden" for="{{ f.campo }}">Cantidad recibida de {{ f.d.producto.nombre }}</label>
+                      <input type="number" min="0" max="{{ f.d.pendiente }}" step="1" class="form-control input-tabla{% if f.error %} is-invalid{% endif %}" id="{{ f.campo }}" name="{{ f.campo }}" value="{{ f.valor }}"{% if f.error %} aria-invalid="true"{% endif %}>
+                      {% if f.error %}<p class="campo-error justify-content-end">{{ f.error }}</p>{% endif %}
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          <div class="formulario-rejilla">
+            <div class="campo">
+              <label for="{{ formulario.guia_remision.id_for_label }}" class="form-label requerido">{{ formulario.guia_remision.label }}</label>
+              {{ formulario.guia_remision }}
+              {% for e in formulario.guia_remision.errors %}<p class="campo-error"><i class="bi bi-exclamation-circle" aria-hidden="true"></i> {{ e }}</p>{% endfor %}
+            </div>
+            <div class="campo campo-ancho">
+              <label for="{{ formulario.observaciones.id_for_label }}" class="form-label">{{ formulario.observaciones.label }}</label>
+              {{ formulario.observaciones }}
+            </div>
+          </div>
+          <div class="acciones-formulario">
+            <a href="{% url 'compras:recepcion' %}" class="btn btn-secundario">Cancelar</a>
+            <button type="submit" class="btn btn-phantom" data-texto-carga="Registrando"><span class="btn-spinner" aria-hidden="true"></span><span class="btn-texto">Registrar recepción</span></button>
+          </div>
+        </form>
+      </section>
+    {% endif %}
+  </div>
+
+  <aside class="columna-lateral">
+    <section class="panel panel-suave">
+      <h2 class="panel-titulo">Cómo se registra</h2>
+      <dl class="guia">
+        <div><dt>Llegó todo</dt><dd>La orden pasa a «Recibida».</dd></div>
+        <div><dt>Llegó una parte</dt><dd>La orden queda «Recibida parcialmente» y vuelve a aparecer aquí para la siguiente entrega.</dd></div>
+        <div><dt>No se acepta</dt><dd>Recibir más de lo pendiente, todo en cero o sin guía de remisión.</dd></div>
+      </dl>
+    </section>
+    <section class="panel" aria-labelledby="titulo-ultimas">
+      <h2 id="titulo-ultimas" class="panel-titulo">Últimas recepciones</h2>
+      {% if ultimas %}
+        <ul class="lista-historial">
+          {% for n in ultimas %}
+            <li>
+              <span class="historial-cantidad positivo"><i class="bi bi-box-arrow-in-down" aria-hidden="true"></i></span>
+              <span class="historial-texto"><strong>{{ n.numero }} de {{ n.orden_compra.numero }}</strong><span>Guía {{ n.guia_remision }}, {{ n.fecha|date:"d/m/Y H:i" }}</span></span>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="texto-tenue mb-0">Todavía no hay recepciones en tu sede.</p>
+      {% endif %}
+    </section>
+  </aside>
+</div>
+{% endblock %}

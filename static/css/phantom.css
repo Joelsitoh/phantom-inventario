@@ -615,6 +615,9 @@ fieldset.campo legend { float: none; width: auto; font-size: .9rem; }
 .comprobante-datos dd span.celda-codigo { display: inline; }
 .comprobante-detalle th:first-child, .comprobante-detalle td:first-child { padding-left: 1.5rem; }
 .comprobante-detalle th:last-child, .comprobante-detalle td:last-child { padding-right: 1.5rem; }
+.comprobante-recepciones { padding: 1rem 1.5rem 0; border-top: 1px solid var(--ph-borde); font-size: .88rem; }
+.comprobante-recepciones ul { margin: .35rem 0 1rem; padding-left: 1.1rem; display: grid; gap: .2rem; }
+.comprobante-subtitulo { margin: 0; font-size: .72rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--ph-texto-3); }
 .comprobante-nota { margin: 0; padding: 1rem 1.5rem; font-size: .8rem; color: var(--ph-texto-3); border-top: 1px solid var(--ph-borde); }
 
 @media print {
@@ -642,6 +645,7 @@ fieldset.campo legend { float: none; width: auto; font-size: .9rem; }
 }
 .pie-orden-resumen { display: flex; flex-wrap: wrap; gap: .25rem 1.2rem; margin: 0; font-size: .9rem; color: var(--ph-texto-2); }
 .estado-emitida { background: var(--ph-violeta-suave); color: var(--ph-violeta); }
+.tabla tbody tr.fila-elegida { background: rgba(106, 61, 240, .06); box-shadow: inset 3px 0 0 var(--ph-violeta); }
 .boton-texto { width: auto !important; height: auto !important; padding: .32rem .65rem !important; }
 .boton-texto .bi + * { display: inline; }
 .subtitulo { margin: 0; font-size: 1.1rem; font-weight: 700; }
@@ -766,3 +770,5 @@ fieldset.campo legend { float: none; width: auto; font-size: .9rem; }
   .login-marca .marca-fantasma { animation: none; }
 }
 .sin-salto { white-space: nowrap; }
+.tabla-ajustada th { white-space: normal; }
+.tabla-ajustada .input-tabla { width: 4.8rem; }
