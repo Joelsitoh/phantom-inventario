@@ -2,7 +2,7 @@
 # La base de datos está en Neon; su dirección (DATABASE_URL) la pega Joel en Render, no va en el código.
 services:
   - type: web
-    name: phantom-inventario
+    name: phantom                    # el enlace queda como https://phantom….onrender.com
     runtime: python
     plan: free
     region: ohio
