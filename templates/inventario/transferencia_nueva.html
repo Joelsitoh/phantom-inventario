@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block titulo %}Registrar transferencia{% endblock %}
+{% block contenido %}
+<header class="encabezado">
+  <a href="{% url 'inventario:transferencias' %}" class="enlace-volver"><i class="bi bi-arrow-left" aria-hidden="true"></i> Transferencias</a>
+  <h1 class="titulo">Registrar transferencia <span class="etiqueta-codigo">CUS21</span></h1>
+</header>
+
+{% if error %}
+  <div class="alerta alerta-danger" role="alert"><i class="bi bi-x-octagon-fill" aria-hidden="true"></i><span class="alerta-texto">{{ error }}</span></div>
+{% endif %}
+
+<div class="dos-columnas columnas-venta">
+  <div class="columna-principal">
+    <section class="panel" aria-labelledby="titulo-producto">
+      <h2 id="titulo-producto" class="panel-titulo"><span class="paso-numero">1</span> Producto</h2>
+      <form method="post" action="{% url 'inventario:transferencia_agregar' %}" class="agregar-producto" novalidate>
+        {% csrf_token %}
+        <div class="campo agregar-texto">
+          <label for="{{ form_producto.texto.id_for_label }}" class="form-label">{{ form_producto.texto.label }}</label>
+          <div class="campo-con-icono"><i class="bi bi-upc-scan" aria-hidden="true"></i>{{ form_producto.texto }}</div>
+        </div>
+        <div class="campo agregar-cantidad">
+          <label for="{{ form_producto.cantidad.id_for_label }}" class="form-label">{{ form_producto.cantidad.label }}</label>
+          {{ form_producto.cantidad }}
+        </div>
+        <button type="submit" class="btn btn-phantom agregar-boton"><i class="bi bi-plus-lg" aria-hidden="true"></i> Agregar</button>
+      </form>
+      {% for campo in form_producto %}{% for e in campo.errors %}<p class="mensaje-en-linea mensaje-error"><i class="bi bi-exclamation-circle" aria-hidden="true"></i> {{ e }}</p>{% endfor %}{% endfor %}
+      {% if coincidencias %}
+        <p class="mensaje-en-linea">Hay {{ coincidencias|length }} productos que coinciden. Agrega el que corresponde:</p>
+        <ul class="lista-elegir">
+          {% for c in coincidencias %}
+            <li>
+              <form method="post" action="{% url 'inventario:transferencia_agregar' %}" class="elegir-opcion">
+                {% csrf_token %}
+                <input type="hidden" name="producto_id" value="{{ c.producto.pk }}">
+                <input type="hidden" name="texto" value="{{ form_producto.texto.value }}">
+                <input type="hidden" name="cantidad" value="{{ form_producto.cantidad.value|default:1 }}">
+                <span class="celda-codigo">{{ c.producto.codigo }}</span><span class="elegir-nombre">{{ c.producto.nombre }}</span>
+                <span class="texto-tenue">stock {{ c.stock }}</span>
+                <button type="submit" class="btn btn-sm btn-secundario ms-auto"{% if c.stock == 0 %} disabled{% endif %}><i class="bi bi-plus-lg" aria-hidden="true"></i> Agregar</button>
+              </form>
+            </li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+    </section>
+
+    <section class="panel" aria-labelledby="titulo-detalle">
+      <h2 id="titulo-detalle" class="panel-titulo"><span class="paso-numero">2</span> Detalle del envío</h2>
+      {% if detalle %}
+        <div class="tabla-contenedor">
+          <table class="tabla">
+            <thead><tr><th scope="col">Producto</th><th scope="col" class="num">Cantidad</th><th scope="col" class="col-acciones"><span class="visually-hidden">Quitar</span></th></tr></thead>
+            <tbody>
+              {% for l in detalle %}
+                <tr>
+                  <td><span class="celda-producto">{{ l.producto.nombre }}</span><span class="celda-detalle celda-codigo">{{ l.producto.codigo }}</span></td>
+                  <td class="num celda-total">{{ l.cantidad }}</td>
+                  <td class="col-acciones">
+                    <form method="post" action="{% url 'inventario:transferencia_quitar' l.producto.pk %}">
+                      {% csrf_token %}
+                      <button type="submit" class="btn btn-sm btn-desactivar" aria-label="Quitar {{ l.producto.nombre }}" title="Quitar"><i class="bi bi-x-lg" aria-hidden="true"></i><span class="accion-texto">Quitar</span></button>
+                    </form>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="vacio vacio-compacto"><i class="bi bi-box-seam vacio-icono" aria-hidden="true"></i><p class="vacio-titulo">El envío está vacío</p><p class="vacio-texto">Agrega los productos que salen de {{ sede }}.</p></div>
+      {% endif %}
+    </section>
+  </div>
+
+  <aside class="columna-lateral">
+    <section class="panel resumen-venta" aria-labelledby="titulo-envio">
+      <h2 id="titulo-envio" class="panel-titulo"><span class="paso-numero">3</span> Envío</h2>
+      <dl class="ruta-envio">
+        <div><dt>Desde</dt><dd>{{ sede }}</dd></div>
+        <i class="bi bi-arrow-down" aria-hidden="true"></i>
+        <div><dt>Hacia</dt><dd>
+          <form method="post" action="{% url 'inventario:transferencia_registrar' %}" id="form-envio" novalidate data-envio-con-carga>
+            {% csrf_token %}
+            <label for="{{ form_envio.sede_destino.id_for_label }}" class="visually-hidden">{{ form_envio.sede_destino.label }}</label>
+            {{ form_envio.sede_destino }}
+            {% for e in form_envio.sede_destino.errors %}<p class="campo-error"><i class="bi bi-exclamation-circle" aria-hidden="true"></i> {{ e }}</p>{% endfor %}
+          </form>
+        </dd></div>
+      </dl>
+      <p class="resumen-detalle mb-3">{{ detalle|length }} producto{{ detalle|length|pluralize }}. El stock sale de {{ sede }} al registrar el envío y entra a la otra sede cuando ella confirma la recepción.</p>
+      <button type="submit" form="form-envio" class="btn btn-phantom btn-bloque btn-grande" data-texto-carga="Registrando"{% if not detalle %} disabled{% endif %}>
+        <span class="btn-spinner" aria-hidden="true"></span><span class="btn-texto">Registrar envío</span>
+      </button>
+      <form method="post" action="{% url 'inventario:transferencia_cancelar' %}" class="mt-2">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-secundario btn-bloque">Cancelar</button>
+      </form>
+    </section>
+  </aside>
+</div>
+{% endblock %}

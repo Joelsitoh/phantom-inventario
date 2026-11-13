@@ -9,7 +9,7 @@ from django.db import transaction
 from django.db.models import F, Q
 
 from catalogo.models import Producto
-from core.errores import DatosNoValidos, StockInsuficiente
+from core.errores import DatosNoValidos, ErrorDeNegocio, StockInsuficiente
 from core.models import Sede
 
 from .models import (
@@ -280,3 +280,143 @@ def alertas_stock_minimo(usuario, sede=None):
     return [{"producto": f.producto, "sede": f.sede, "stock": f.stock, "minimo": f.producto.stock_minimo,
              "faltante": f.producto.stock_minimo - f.stock, "sugerido": cantidad_sugerida(f.stock, f.producto.stock_minimo),
              "solicitud": pendientes.get((f.producto_id, f.sede_id))} for f in filas]
+
+
+# ---------------------------------------------------------------------------
+# CUS21 Registrar transferencia (c_VerificarStock, c_RegistrarTransferencia) y
+# CUS22 Confirmar recepción de transferencia. Borrador del envío en la sesión.
+# ---------------------------------------------------------------------------
+
+def borrador_transferencia_vacio():
+    return {"items": []}
+
+
+def obtener_sedes_destino(sede):
+    """c_RegistrarTransferencia, paso 2: sedes activas distintas a la de origen."""
+    return Sede.objects.filter(activo=True).exclude(pk=sede.pk).order_by("nombre")
+
+
+def productos_para_transferir(texto, sede):
+    """Paso 3: productos activos que coinciden, con su stock en la sede de origen."""
+    productos = list(buscar_producto(texto).order_by("nombre")[:15])
+    stocks = dict(ProductoSede.objects.filter(sede=sede, producto__in=productos).values_list("producto_id", "stock"))
+    return [{"producto": p, "stock": stocks.get(p.pk, 0)} for p in productos]
+
+
+def agregar_a_transferencia(borrador, producto, cantidad, sede_origen):
+    """Pasos 4–5: c_VerificarStock en la sede de origen. Alterno 5.1 si no alcanza (se verifica la suma)."""
+    if producto is None or not producto.activo:
+        raise DatosNoValidos("Producto no encontrado.", campo="texto")
+    if not isinstance(cantidad, int) or isinstance(cantidad, bool) or cantidad <= 0:
+        raise DatosNoValidos("La cantidad debe ser un número entero mayor que cero.", campo="cantidad")
+    ya = next((i["cantidad"] for i in borrador["items"] if i["producto_id"] == producto.pk), 0)
+    disponible, alcanza = verificar_stock(producto, sede_origen, ya + cantidad)
+    if not alcanza:                                                                                  # 5.1
+        extra = f" y ya hay {ya} en este envío" if ya else ""
+        raise StockInsuficiente(f"Stock insuficiente de «{producto.nombre}»: hay {disponible} en {sede_origen}{extra}.",
+                                campo="cantidad")
+    for item in borrador["items"]:
+        if item["producto_id"] == producto.pk:
+            item["cantidad"] += cantidad
+            break
+    else:
+        borrador["items"].append({"producto_id": producto.pk, "cantidad": cantidad})
+    return borrador
+
+
+def quitar_de_transferencia(borrador, producto_id):
+    """Alterno 6.1: quita el producto del detalle."""
+    borrador["items"] = [i for i in borrador["items"] if i["producto_id"] != producto_id]
+    return borrador
+
+
+def detalle_de_transferencia(borrador):
+    productos = {p.pk: p for p in Producto.objects.filter(pk__in=[i["producto_id"] for i in borrador["items"]])}
+    return [{"producto": productos[i["producto_id"]], "cantidad": i["cantidad"]}
+            for i in borrador["items"] if i["producto_id"] in productos and productos[i["producto_id"]].activo]
+
+
+def registrar_transferencia(almacenero, sede_destino, items):
+    """c_RegistrarTransferencia (CUS21 pasos 7–8). Todo o nada (RNF08).
+
+    Valida (alterno 7.1), guarda la transferencia «Enviada» con número TR-… y su detalle, y por cada
+    producto llama a c_ActualizarStock (salida por transferencia en la sede de origen), que vuelve a
+    verificar el stock con la fila bloqueada.
+    """
+    from .models import DetalleTransferencia, EstadoTransferencia, Transferencia
+
+    origen = getattr(almacenero, "sede", None)
+    if origen is None:
+        raise DatosNoValidos("Solo un almacenero con sede asignada puede registrar transferencias.")
+    if sede_destino is None or not sede_destino.activo:
+        raise DatosNoValidos("Seleccione la sede de destino.", campo="sede_destino")                 # 7.1
+    if sede_destino.pk == origen.pk:
+        raise DatosNoValidos("La sede de destino debe ser distinta a la de origen.", campo="sede_destino")
+    if not items:
+        raise DatosNoValidos("La transferencia no tiene productos. Agregue al menos uno.")             # 7.1
+    with transaction.atomic():
+        productos = {p.pk: p for p in Producto.objects.filter(pk__in=[i["producto_id"] for i in items])}
+        lineas = []
+        for item in items:
+            producto = productos.get(item["producto_id"])
+            if producto is None or not producto.activo:
+                raise DatosNoValidos("Uno de los productos ya no está activo. Quítelo del envío.")
+            if not isinstance(item["cantidad"], int) or item["cantidad"] <= 0:
+                raise DatosNoValidos("Hay una cantidad no válida en el detalle.")
+            lineas.append((producto, item["cantidad"]))
+        transferencia = Transferencia.objects.create(sede_origen=origen, sede_destino=sede_destino,
+                                                     usuario_envio=almacenero, estado=EstadoTransferencia.ENVIADA)
+        DetalleTransferencia.objects.bulk_create([
+            DetalleTransferencia(transferencia=transferencia, producto=p, cantidad=c) for p, c in lineas])
+        transferencia.asignar_numero()
+        for producto, cantidad in lineas:
+            actualizar_stock(producto, origen, cantidad, TipoMovimiento.SALIDA_TRANSFERENCIA, almacenero,
+                             transferencia.numero)
+    return transferencia
+
+
+def listar_transferencias(sede):
+    """i_ListadoTransferencias: por recibir en la sede y el historial (enviadas o recibidas por la sede)."""
+    from .models import EstadoTransferencia, Transferencia
+
+    base = Transferencia.objects.select_related("sede_origen", "sede_destino", "usuario_envio", "usuario_recepcion")
+    por_recibir = base.filter(sede_destino=sede, estado=EstadoTransferencia.ENVIADA).order_by("fecha_envio")
+    historial = base.filter(Q(sede_origen=sede) | Q(sede_destino=sede)).exclude(pk__in=por_recibir.values("pk"))
+    return por_recibir, historial
+
+
+def obtener_transferencia(pk, sede):
+    """Una transferencia de la sede (como origen o destino), con su detalle."""
+    from .models import Transferencia
+
+    try:
+        return (Transferencia.objects.select_related("sede_origen", "sede_destino", "usuario_envio", "usuario_recepcion")
+                .prefetch_related("detalles__producto").filter(Q(sede_origen=sede) | Q(sede_destino=sede), pk=int(pk)).first())
+    except (TypeError, ValueError):
+        return None
+
+
+def se_puede_confirmar(transferencia, usuario):
+    from .models import EstadoTransferencia
+    return transferencia.estado == EstadoTransferencia.ENVIADA and transferencia.sede_destino_id == getattr(usuario, "sede_id", None)
+
+
+def confirmar_recepcion_transferencia(almacenero, transferencia):
+    """CUS22: el almacenero de la sede de DESTINO confirma lo recibido. Entra el stock (c_ActualizarStock,
+    entrada por transferencia), la transferencia pasa a «Recibida» con fecha y usuario de recepción."""
+    from django.utils import timezone
+
+    from .models import EstadoTransferencia, Transferencia
+
+    with transaction.atomic():
+        transferencia = Transferencia.objects.select_for_update().filter(pk=transferencia.pk).first()
+        if transferencia is None or not se_puede_confirmar(transferencia, almacenero):
+            raise ErrorDeNegocio("Solo el almacenero de la sede de destino puede confirmar una transferencia «Enviada».")
+        for detalle in transferencia.detalles.select_related("producto"):
+            actualizar_stock(detalle.producto, transferencia.sede_destino, detalle.cantidad,
+                             TipoMovimiento.ENTRADA_TRANSFERENCIA, almacenero, transferencia.numero)
+        transferencia.estado = EstadoTransferencia.RECIBIDA
+        transferencia.fecha_recepcion = timezone.now()
+        transferencia.usuario_recepcion = almacenero
+        transferencia.save(update_fields=["estado", "fecha_recepcion", "usuario_recepcion"])
+    return transferencia

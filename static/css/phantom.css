@@ -772,3 +772,8 @@ fieldset.campo legend { float: none; width: auto; font-size: .9rem; }
 .sin-salto { white-space: nowrap; }
 .tabla-ajustada th { white-space: normal; }
 .tabla-ajustada .input-tabla { width: 4.8rem; }
+/* Transferencias: ruta del envío */
+.ruta-envio { display: grid; gap: .35rem; margin: 0 0 1rem; }
+.ruta-envio dt { font-size: .72rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--ph-texto-3); }
+.ruta-envio dd { margin: .15rem 0 0; font-weight: 600; }
+.ruta-envio > i { color: var(--ph-violeta); font-size: 1.1rem; }

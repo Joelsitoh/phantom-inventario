@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block titulo %}Transferencias{% endblock %}
+{% block contenido %}
+<header class="encabezado encabezado-con-accion">
+  <div>
+    <h1 class="titulo">Transferencias entre sedes <span class="etiqueta-codigo">CUS21, CUS22</span></h1>
+    <p class="texto-apoyo">Envía mercadería desde {{ sede }} a otra sede y confirma lo que te envían.</p>
+  </div>
+  <a href="{% url 'inventario:transferencia_nueva' %}" class="btn btn-phantom"><i class="bi bi-plus-lg" aria-hidden="true"></i> Nueva transferencia</a>
+</header>
+
+<section class="seccion-lista" aria-labelledby="titulo-por-recibir">
+  <h2 id="titulo-por-recibir" class="subtitulo">Por recibir en {{ sede }}</h2>
+  {% if por_recibir %}
+    <div class="tabla-contenedor">
+      <table class="tabla">
+        <thead><tr><th scope="col">Número</th><th scope="col">Enviada</th><th scope="col">Desde</th><th scope="col">Envió</th><th scope="col" class="col-acciones"><span class="visually-hidden">Acción</span></th></tr></thead>
+        <tbody>
+          {% for t in por_recibir %}
+            <tr>
+              <td class="celda-codigo">{{ t.numero }}</td>
+              <td class="celda-fecha">{{ t.fecha_envio|date:"d/m/Y" }}<span>{{ t.fecha_envio|date:"H:i" }}</span></td>
+              <td class="sin-salto"><strong>{{ t.sede_origen.nombre }}</strong></td>
+              <td class="sin-salto texto-tenue">{{ t.usuario_envio.nombre_completo }}</td>
+              <td class="col-acciones"><a href="{% url 'inventario:transferencia_detalle' t.pk %}" class="btn btn-sm btn-phantom boton-texto"><i class="bi bi-box-arrow-in-down" aria-hidden="true"></i> Revisar y confirmar</a></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="vacio vacio-compacto"><i class="bi bi-inbox vacio-icono" aria-hidden="true"></i><p class="vacio-titulo">No hay transferencias por recibir</p></div>
+  {% endif %}
+</section>
+
+<section class="seccion-lista" aria-labelledby="titulo-historial">
+  <h2 id="titulo-historial" class="subtitulo">Historial</h2>
+  {% if pagina %}
+    <div class="tabla-contenedor" tabindex="0" aria-label="Historial de transferencias">
+      <table class="tabla">
+        <thead><tr><th scope="col">Número</th><th scope="col">Enviada</th><th scope="col">Desde</th><th scope="col">Hacia</th><th scope="col">Estado</th><th scope="col">Recibida</th><th scope="col" class="col-acciones"><span class="visually-hidden">Ver</span></th></tr></thead>
+        <tbody>
+          {% for t in pagina %}
+            <tr>
+              <td class="celda-codigo">{{ t.numero }}</td>
+              <td class="sin-salto">{{ t.fecha_envio|date:"d/m/Y H:i" }}</td>
+              <td class="sin-salto">{% if t.sede_origen_id == sede.pk %}<strong>{{ t.sede_origen.nombre }}</strong>{% else %}{{ t.sede_origen.nombre }}{% endif %}</td>
+              <td class="sin-salto">{% if t.sede_destino_id == sede.pk %}<strong>{{ t.sede_destino.nombre }}</strong>{% else %}{{ t.sede_destino.nombre }}{% endif %}</td>
+              <td>{% if t.estado == "RECIBIDA" %}<span class="estado estado-activo">Recibida</span>{% else %}<span class="estado estado-emitida">Enviada</span>{% endif %}</td>
+              <td class="sin-salto texto-tenue">{{ t.fecha_recepcion|date:"d/m/Y H:i"|default:"" }}</td>
+              <td class="col-acciones"><a href="{% url 'inventario:transferencia_detalle' t.pk %}" class="btn btn-sm btn-secundario" aria-label="Ver {{ t.numero }}" title="Ver"><i class="bi bi-eye" aria-hidden="true"></i><span class="accion-texto">Ver</span></a></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if pagina.has_other_pages %}
+      <nav class="paginacion" aria-label="Páginas">
+        {% if pagina.has_previous %}<a class="btn btn-sm btn-secundario" href="?pagina={{ pagina.previous_page_number }}">Anterior</a>{% endif %}
+        <span class="paginacion-texto">Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span>
+        {% if pagina.has_next %}<a class="btn btn-sm btn-secundario" href="?pagina={{ pagina.next_page_number }}">Siguiente</a>{% endif %}
+      </nav>
+    {% endif %}
+  {% else %}
+    <div class="vacio vacio-compacto"><i class="bi bi-arrow-left-right vacio-icono" aria-hidden="true"></i><p class="vacio-titulo">Todavía no hay transferencias</p></div>
+  {% endif %}
+</section>
+{% endblock %}

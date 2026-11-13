@@ -71,3 +71,29 @@ class FormularioMovimientos(ConErroresMarcados, forms.Form):
         self.fields["tipo"].choices = [("", "Todos")] + list(TipoMovimiento.choices)
         if usuario is not None and not usuario.ve_todas_las_sedes:
             del self.fields["sede"]   # el almacenero solo ve su sede: no hay filtro de sede
+
+
+class FormularioProductoTransferencia(ConErroresMarcados, forms.Form):
+    """Bloque «Producto» de i_RegistrarTransferencia (pasos 3–4)."""
+
+    texto = forms.CharField(label="Código o nombre", max_length=150,
+                            error_messages={"required": "Escanee el código o escriba parte del nombre."},
+                            widget=forms.TextInput(attrs={"class": "form-control", "autocomplete": "off", "autofocus": True,
+                                                          "placeholder": "Escanea el código o escribe parte del nombre"}))
+    cantidad = forms.IntegerField(label="Cantidad", min_value=1, initial=1,
+                                  error_messages={"min_value": "La cantidad debe ser mayor que cero.",
+                                                  "invalid": "Ingrese un número entero."},
+                                  widget=forms.NumberInput(attrs={"class": "form-control", "min": "1", "step": "1"}))
+
+
+class FormularioEnvio(ConErroresMarcados, forms.Form):
+    """Paso 2 / 7: sede de destino (activa y distinta a la de origen)."""
+
+    sede_destino = forms.ModelChoiceField(label="Sede de destino", queryset=None, empty_label="Seleccione",
+                                          required=False, widget=forms.Select(attrs={"class": "form-select"}))
+
+    def __init__(self, *args, sede_origen=None, **kwargs):
+        from .services import obtener_sedes_destino
+        super().__init__(*args, **kwargs)
+        self.fields["sede_destino"].queryset = obtener_sedes_destino(sede_origen)
+

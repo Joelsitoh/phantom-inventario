@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block titulo %}Transferencia {{ t.numero }}{% endblock %}
+{% block contenido %}
+<header class="encabezado encabezado-con-accion">
+  <div>
+    <a href="{% url 'inventario:transferencias' %}" class="enlace-volver"><i class="bi bi-arrow-left" aria-hidden="true"></i> Transferencias</a>
+    <h1 class="titulo">Transferencia {{ t.numero }} <span class="etiqueta-codigo">{% if confirmable %}CUS22{% else %}CUS21{% endif %}</span></h1>
+  </div>
+  {% if confirmable %}
+    <form method="post" action="{% url 'inventario:transferencia_confirmar' t.pk %}" data-envio-con-carga>
+      {% csrf_token %}
+      <button type="submit" class="btn btn-phantom" data-texto-carga="Confirmando"><span class="btn-spinner" aria-hidden="true"></span><span class="btn-texto">Confirmar recepción</span></button>
+    </form>
+  {% endif %}
+</header>
+
+{% if confirmable %}
+  <div class="aviso">
+    <i class="bi bi-box-arrow-in-down aviso-icono" aria-hidden="true"></i>
+    <div>
+      <p class="aviso-titulo">Revisa que llegó todo antes de confirmar</p>
+      <p class="aviso-texto">Al confirmar, estas cantidades entran al stock de {{ t.sede_destino }} y la transferencia queda «Recibida».</p>
+    </div>
+  </div>
+{% endif %}
+
+<article class="comprobante">
+  <header class="comprobante-cabecera">
+    <div class="comprobante-marca">{% include "marca.html" %}</div>
+    <div class="comprobante-numero"><span>Transferencia entre sedes</span><strong>{{ t.numero }}</strong></div>
+  </header>
+  <dl class="comprobante-datos">
+    <div><dt>Desde</dt><dd>{{ t.sede_origen.nombre }}<span>Envió {{ t.usuario_envio.nombre_completo }}, {{ t.fecha_envio|date:"d/m/Y H:i" }}</span></dd></div>
+    <div><dt>Hacia</dt><dd>{{ t.sede_destino.nombre }}{% if t.usuario_recepcion %}<span>Recibió {{ t.usuario_recepcion.nombre_completo }}, {{ t.fecha_recepcion|date:"d/m/Y H:i" }}</span>{% endif %}</dd></div>
+    <div><dt>Estado</dt><dd>{% if t.estado == "RECIBIDA" %}<span class="estado estado-activo">Recibida</span>{% else %}<span class="estado estado-emitida">Enviada</span>{% endif %}</dd></div>
+  </dl>
+  <table class="tabla comprobante-detalle">
+    <thead><tr><th scope="col">Código</th><th scope="col">Producto</th><th scope="col" class="num">Cantidad</th></tr></thead>
+    <tbody>
+      {% for d in t.detalles.all %}
+        <tr><td class="celda-codigo">{{ d.producto.codigo }}</td><td>{{ d.producto.nombre }}</td><td class="num celda-total">{{ d.cantidad }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</article>
+{% endblock %}

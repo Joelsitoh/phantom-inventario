@@ -1,14 +1,18 @@
 from django.contrib import messages
 from django.core.paginator import Paginator
+from django.http import Http404
 from django.shortcuts import redirect, render
+from django.views.decorators.http import require_POST
 from django.urls import reverse
 
 from core.errores import ErrorDeNegocio
 from core.permisos import ADMIN, ALMACENERO, COMPRAS, TODOS, rol_requerido
-from core.views import pagina_en_construccion
 
 from . import services
-from .forms import FormularioAjuste, FormularioBuscarProducto, FormularioConsultaStock, FormularioMovimientos
+from .forms import (
+    FormularioAjuste, FormularioBuscarProducto, FormularioConsultaStock, FormularioEnvio, FormularioMovimientos,
+    FormularioProductoTransferencia,
+)
 
 
 @rol_requerido(*TODOS)
@@ -83,9 +87,133 @@ def ajuste(request):
     })
 
 
+# --- i_ListadoTransferencias (CUS21 paso 1 y CUS22) ---
+CLAVE_TRANSFERENCIA = "transferencia_borrador"
+
+
 @rol_requerido(ALMACENERO)
-def transferencias(request):  # CUS21, CUS22 (i_ListadoTransferencias) – se construye en E9
-    return pagina_en_construccion(request, "Transferencias", "CUS21, CUS22", "E9")
+def transferencias(request):
+    """Lista lo que hay por recibir en la sede (CUS22) y el historial de envíos y recepciones."""
+    por_recibir, historial = services.listar_transferencias(request.user.sede)
+    pagina = Paginator(historial, 25).get_page(request.GET.get("pagina"))
+    return render(request, "inventario/transferencias.html", {
+        "sede": request.user.sede, "por_recibir": por_recibir, "pagina": pagina})
+
+
+@rol_requerido(ALMACENERO)
+def transferencia_detalle(request, pk):
+    """Detalle de una transferencia; si es para la sede del usuario y está «Enviada», permite confirmarla."""
+    transferencia = services.obtener_transferencia(pk, request.user.sede)
+    if transferencia is None:
+        raise Http404("Transferencia no encontrada")
+    return render(request, "inventario/transferencia_detalle.html", {
+        "t": transferencia, "confirmable": services.se_puede_confirmar(transferencia, request.user)})
+
+
+# --- CUS22 Confirmar recepción de transferencia ---
+@rol_requerido(ALMACENERO)
+@require_POST
+def transferencia_confirmar(request, pk):
+    transferencia = services.obtener_transferencia(pk, request.user.sede)
+    if transferencia is None:
+        raise Http404("Transferencia no encontrada")
+    try:
+        services.confirmar_recepcion_transferencia(request.user, transferencia)
+    except ErrorDeNegocio as error:
+        messages.error(request, error.mensaje)
+    else:
+        messages.success(request, f"Transferencia {transferencia.numero} recibida. El stock de {request.user.sede} ya se actualizó.")
+    return redirect("inventario:transferencia_detalle", pk=transferencia.pk)
+
+
+# --- CUS21 Registrar transferencia (i_RegistrarTransferencia) ---
+def _borrador_tr(request):
+    return request.session.get(CLAVE_TRANSFERENCIA) or services.borrador_transferencia_vacio()
+
+
+def _guardar_tr(request, borrador):
+    request.session[CLAVE_TRANSFERENCIA] = borrador
+    request.session.modified = True
+
+
+def _pantalla_transferencia(request, borrador, form_producto=None, form_envio=None, coincidencias=None, error=None):
+    sede = request.user.sede
+    return render(request, "inventario/transferencia_nueva.html", {
+        "sede": sede, "detalle": services.detalle_de_transferencia(borrador), "coincidencias": coincidencias or [],
+        "form_producto": form_producto or FormularioProductoTransferencia(initial={"cantidad": 1}),
+        "form_envio": form_envio or FormularioEnvio(sede_origen=sede, initial={"sede_destino": borrador.get("sede_destino_id")}),
+        "error": error,
+    })
+
+
+@rol_requerido(ALMACENERO)
+def transferencia_nueva(request):
+    """CUS21 pasos 1–2: sede de origen fija (la del usuario) y detalle en armado."""
+    return _pantalla_transferencia(request, _borrador_tr(request))
+
+
+@rol_requerido(ALMACENERO)
+@require_POST
+def transferencia_agregar(request):
+    """Operación «Agregar» (pasos 3–5; c_VerificarStock en la sede de origen; alterno 5.1)."""
+    borrador = _borrador_tr(request)
+    sede = request.user.sede
+    formulario = FormularioProductoTransferencia(request.POST)
+    if not formulario.is_valid():
+        return _pantalla_transferencia(request, borrador, form_producto=formulario)
+    if request.POST.get("producto_id"):
+        producto = services.obtener_producto_activo(request.POST["producto_id"])
+    else:
+        coincidencias = services.productos_para_transferir(formulario.cleaned_data["texto"], sede)
+        if len(coincidencias) > 1:
+            return _pantalla_transferencia(request, borrador, form_producto=formulario, coincidencias=coincidencias)
+        producto = coincidencias[0]["producto"] if coincidencias else None
+    try:
+        services.agregar_a_transferencia(borrador, producto, formulario.cleaned_data["cantidad"], sede)
+    except ErrorDeNegocio as error:
+        formulario.add_error(error.campo if error.campo in formulario.fields else None, error.mensaje)
+        return _pantalla_transferencia(request, borrador, form_producto=formulario)
+    _guardar_tr(request, borrador)
+    return redirect("inventario:transferencia_nueva")
+
+
+@rol_requerido(ALMACENERO)
+@require_POST
+def transferencia_quitar(request, producto_id):
+    """Operación «Quitar» (alterno 6.1)."""
+    _guardar_tr(request, services.quitar_de_transferencia(_borrador_tr(request), producto_id))
+    return redirect("inventario:transferencia_nueva")
+
+
+@rol_requerido(ALMACENERO)
+@require_POST
+def transferencia_registrar(request):
+    """Operación «Registrar envío» (pasos 7–8; c_RegistrarTransferencia; alterno 7.1)."""
+    borrador = _borrador_tr(request)
+    form_envio = FormularioEnvio(request.POST, sede_origen=request.user.sede)
+    destino = form_envio.cleaned_data["sede_destino"] if form_envio.is_valid() else None
+    borrador["sede_destino_id"] = destino.pk if destino else None
+    _guardar_tr(request, borrador)
+    try:
+        transferencia = services.registrar_transferencia(request.user, destino, borrador["items"])
+    except ErrorDeNegocio as error:
+        if error.campo in form_envio.fields:
+            form_envio.add_error(error.campo, error.mensaje)
+            return _pantalla_transferencia(request, borrador, form_envio=form_envio)
+        return _pantalla_transferencia(request, borrador, form_envio=form_envio, error=error.mensaje)
+    request.session.pop(CLAVE_TRANSFERENCIA, None)
+    messages.success(request, f"Transferencia {transferencia.numero} enviada a {transferencia.sede_destino}. "
+                              f"El stock de {transferencia.sede_origen} ya se descontó.")
+    return redirect("inventario:transferencia_detalle", pk=transferencia.pk)
+
+
+@rol_requerido(ALMACENERO)
+@require_POST
+def transferencia_cancelar(request):
+    """Operación «Cancelar» (alterno 6.2): borra el borrador, no registra nada."""
+    request.session.pop(CLAVE_TRANSFERENCIA, None)
+    messages.info(request, "Transferencia cancelada. No se registró nada.")
+    return redirect("inventario:transferencias")
 
 
 @rol_requerido(ADMIN, ALMACENERO)
