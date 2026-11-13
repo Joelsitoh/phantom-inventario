@@ -1,20 +1,19 @@
 {# Menú por rol (RF03). Las opciones salen de core/permisos.py → MENU. #}
-<nav aria-label="Menú principal">
+<nav class="menu" aria-label="Opciones del sistema">
   {% for grupo, opciones in menu %}
-    <div class="menu-grupo text-uppercase small fw-semibold mt-3 mb-1 px-2">{{ grupo }}</div>
-    <ul class="nav flex-column">
-      {% for opcion in opciones %}
-        <li class="nav-item">
-          <a class="nav-link {% if request.path == opcion.url %}active{% endif %}" href="{{ opcion.url }}"
-             {% if request.path == opcion.url %}aria-current="page"{% endif %}>
-            <i class="bi {{ opcion.icono }}"></i> {{ opcion.texto }}
-          </a>
-        </li>
-      {% endfor %}
-    </ul>
+    <div class="menu-grupo">
+      <p class="menu-grupo-titulo">{{ grupo }}</p>
+      <ul class="menu-lista">
+        {% for opcion in opciones %}
+          <li>
+            <a class="menu-enlace{% if request.path == opcion.url %} activo{% endif %}" href="{{ opcion.url }}"
+               {% if request.path == opcion.url %}aria-current="page"{% endif %}>
+              <i class="bi {{ opcion.icono }}" aria-hidden="true"></i>
+              <span>{{ opcion.texto }}</span>
+            </a>
+          </li>
+        {% endfor %}
+      </ul>
+    </div>
   {% endfor %}
-  <form method="post" action="{% url 'core:cerrar_sesion' %}" class="d-md-none mt-3 px-2">
-    {% csrf_token %}
-    <button type="submit" class="btn btn-sm btn-outline-secondary w-100"><i class="bi bi-box-arrow-right"></i> Cerrar sesión</button>
-  </form>
 </nav>

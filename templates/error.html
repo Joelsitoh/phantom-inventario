@@ -1,10 +1,10 @@
 {# Contenido común de las páginas de error (403 y 404). #}
-<div class="text-center py-5">
-  <i class="bi {{ icono }} display-4 text-secondary"></i>
-  <h1 class="h3 mt-3">{{ titulo }}</h1>
-  <p class="text-muted">{{ texto }}</p>
+<div class="pagina-error">
+  <p class="error-codigo" aria-hidden="true">{{ codigo }}</p>
+  <h1 class="titulo">{{ titulo }}</h1>
+  <p class="texto-apoyo">{{ texto }}</p>
   {% if user.is_authenticated %}
-    <a href="{% url 'core:principal' %}" class="btn btn-phantom"><i class="bi bi-house"></i> Volver al inicio</a>
+    <a href="{% url 'core:principal' %}" class="btn btn-phantom"><i class="bi bi-house" aria-hidden="true"></i> Volver al inicio</a>
   {% else %}
     <a href="{% url 'core:iniciar_sesion' %}" class="btn btn-phantom">Iniciar sesión</a>
   {% endif %}

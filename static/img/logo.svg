@@ -1,8 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Phantom">
-  <!-- Logo provisional (fantasma con control); el definitivo se pone en E11 -->
-  <circle cx="32" cy="32" r="31" fill="#2e1159"/>
-  <path d="M18 50V28a14 14 0 0 1 28 0v22l-4.7-4-4.6 4-4.7-4-4.7 4-4.6-4z" fill="#ffffff"/>
-  <circle cx="26.5" cy="28" r="3" fill="#2e1159"/>
-  <circle cx="37.5" cy="28" r="3" fill="#2e1159"/>
-  <rect x="24" y="35" width="16" height="3" rx="1.5" fill="#00c2a8"/>
+  <rect width="64" height="64" rx="14" fill="#24124a"/>
+  <path fill="#ffffff" fill-rule="evenodd" d="M13 57V28C13 16.4 21.5 7 32 7s19 9.4 19 21v29l-6.3-5-6.4 5-6.3-5-6.3 5-6.4-5zM25 23a3.4 3.4 0 0 1 3.4 3.4v3.6a3.4 3.4 0 0 1-6.8 0v-3.6A3.4 3.4 0 0 1 25 23zm14 0a3.4 3.4 0 0 1 3.4 3.4v3.6a3.4 3.4 0 0 1-6.8 0v-3.6A3.4 3.4 0 0 1 39 23z"/>
+  <rect x="25.5" y="38" width="13" height="3.6" rx="1.8" fill="#2ee6b6"/>
 </svg>

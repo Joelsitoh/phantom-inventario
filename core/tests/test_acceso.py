@@ -37,7 +37,7 @@ class Cus01IniciarSesionTest(TestCase):
     def test_cus01_basico_inicia_sesion_y_muestra_principal(self):
         respuesta = self.client.post(URL_LOGIN, {"username": "vendedor", "password": CLAVE_PRUEBA}, follow=True)
         self.assertRedirects(respuesta, reverse("core:principal"))
-        self.assertContains(respuesta, "Bienvenido, Vendedor")
+        self.assertContains(respuesta, "Hola, Vendedor")
         self.assertContains(respuesta, "Trujillo")  # su sede (RN14)
 
     def test_cus01_administrador_ve_todas_las_sedes(self):

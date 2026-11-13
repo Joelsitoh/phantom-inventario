@@ -1,23 +1,43 @@
 {% extends "base.html" %}
 {% block titulo %}Inicio{% endblock %}
 {% block contenido %}
-<h1 class="h3">Bienvenido, {{ nombre }}</h1>
-<p class="text-muted">Rol: <strong>{{ rol }}</strong> · Sede: <strong>{{ sede }}</strong></p>
+<header class="encabezado">
+  <h1 class="titulo">Hola, {{ nombre }}</h1>
+  <p class="texto-apoyo">Estos son los módulos que tu rol puede usar.</p>
+</header>
 
-{% for grupo, opciones in accesos %}
-  <h2 class="h6 text-uppercase text-muted mt-4">{{ grupo }}</h2>
-  <div class="row g-3">
-    {% for opcion in opciones %}
-      <div class="col-sm-6 col-lg-4 col-xl-3">
-        <a href="{{ opcion.url }}" class="card acceso h-100 text-decoration-none">
-          <div class="card-body">
-            <i class="bi {{ opcion.icono }} fs-3"></i>
-            <div class="fw-semibold mt-2">{{ opcion.texto }}</div>
-            {% if opcion.casos %}<div class="small text-muted">{{ opcion.casos }}</div>{% endif %}
-          </div>
-        </a>
-      </div>
-    {% endfor %}
+<dl class="ficha">
+  <div class="ficha-dato">
+    <dt>Rol</dt>
+    <dd>{{ rol }}</dd>
   </div>
-{% endfor %}
+  <div class="ficha-dato">
+    <dt>Sede</dt>
+    <dd>{{ sede }}</dd>
+  </div>
+  <div class="ficha-dato">
+    <dt>Sesión</dt>
+    <dd>Se cierra tras 30 min sin actividad</dd>
+  </div>
+</dl>
+
+<div class="modulos">
+  {% for grupo, opciones in accesos %}
+    <section class="modulo-grupo" aria-labelledby="grupo-{{ forloop.counter }}">
+      <h2 id="grupo-{{ forloop.counter }}" class="grupo-titulo">{{ grupo }}</h2>
+      <ul class="modulo-lista">
+        {% for opcion in opciones %}
+          <li>
+            <a class="modulo" href="{{ opcion.url }}">
+              <span class="modulo-icono" aria-hidden="true"><i class="bi {{ opcion.icono }}"></i></span>
+              <span class="modulo-nombre">{{ opcion.texto }}</span>
+              {% if opcion.casos %}<span class="modulo-codigo">{{ opcion.casos }}</span>{% endif %}
+              <i class="bi bi-arrow-right modulo-flecha" aria-hidden="true"></i>
+            </a>
+          </li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endfor %}
+</div>
 {% endblock %}
