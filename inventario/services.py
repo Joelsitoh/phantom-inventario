@@ -147,3 +147,104 @@ def consultar_stock(usuario, texto=None, categoria=None):
 
     return {"sedes": sedes, "sede_propia": sede_propia, "filas": filas, "recortado": recortado,
             "limite": LIMITE_RESULTADOS}
+
+
+# ---------------------------------------------------------------------------
+# CUS20 Registrar ajuste de inventario  (c_RegistrarAjuste)
+# ---------------------------------------------------------------------------
+
+TIPOS_DE_AJUSTE = {TipoMovimiento.AJUSTE_POSITIVO: "Positivo (aumenta el stock)",
+                   TipoMovimiento.AJUSTE_NEGATIVO: "Negativo (disminuye el stock)"}
+
+# PLAN 7.5: el motivo limita el tipo de ajuste. None = admite los dos.
+TIPO_PERMITIDO_POR_MOTIVO = {
+    MotivoAjuste.INVENTARIO_INICIAL: TipoMovimiento.AJUSTE_POSITIVO,
+    MotivoAjuste.MERMA: TipoMovimiento.AJUSTE_NEGATIVO,
+    MotivoAjuste.PRODUCTO_DANADO: TipoMovimiento.AJUSTE_NEGATIVO,
+    MotivoAjuste.PERDIDA: TipoMovimiento.AJUSTE_NEGATIVO,
+    MotivoAjuste.DIFERENCIA_CONTEO: None,
+}
+
+
+def registrar_ajuste(almacenero, producto, tipo, cantidad, motivo):
+    """c_RegistrarAjuste (CUS20). Ajusta el stock del producto en la sede del almacenero (RN14).
+
+    Flujo alterno 6.1 → DatosNoValidos. Flujo alterno 6.2 → StockInsuficiente
+    («El ajuste supera el stock actual»). Devuelve el movimiento creado.
+    """
+    sede = getattr(almacenero, "sede", None)
+    if sede is None:
+        raise DatosNoValidos("Solo un almacenero con sede asignada puede registrar ajustes.")
+    if producto is None or not producto.activo:
+        raise DatosNoValidos("Seleccione un producto activo.", campo="producto")
+    if tipo not in TIPOS_DE_AJUSTE:
+        raise DatosNoValidos("Seleccione si el ajuste es positivo o negativo.", campo="tipo")
+    if not isinstance(cantidad, int) or isinstance(cantidad, bool) or cantidad <= 0:
+        raise DatosNoValidos("La cantidad debe ser un número entero mayor que cero.", campo="cantidad")
+    if motivo not in MotivoAjuste.values:
+        raise DatosNoValidos("Seleccione el motivo del ajuste.", campo="motivo")
+    permitido = TIPO_PERMITIDO_POR_MOTIVO[motivo]
+    if permitido is not None and permitido != tipo:
+        nombre_motivo = MotivoAjuste(motivo).label
+        sentido = "positivos" if permitido == TipoMovimiento.AJUSTE_POSITIVO else "negativos"
+        raise DatosNoValidos(f"El motivo «{nombre_motivo}» solo admite ajustes {sentido}.", campo="motivo")
+
+    mensaje_62 = "El ajuste supera el stock actual: hay {} unidad{} en {}."
+    if tipo == TipoMovimiento.AJUSTE_NEGATIVO:
+        actual = stock_en_sede(producto, sede)
+        if cantidad > actual:                                                     # flujo alterno 6.2
+            raise StockInsuficiente(mensaje_62.format(actual, "" if actual == 1 else "es", sede), campo="cantidad")
+    try:
+        return actualizar_stock(producto, sede, cantidad, tipo, almacenero, "AJUSTE", motivo)
+    except StockInsuficiente:
+        # Otro usuario cambió el stock justo antes (RNF08): se informa con el mismo mensaje del 6.2.
+        actual = stock_en_sede(producto, sede)
+        raise StockInsuficiente(mensaje_62.format(actual, "" if actual == 1 else "es", sede), campo="cantidad")
+
+
+def ultimos_ajustes(sede, cantidad=5):
+    """Últimos ajustes de la sede, para mostrarlos debajo del formulario."""
+    return (MovimientoInventario.objects.filter(sede=sede, tipo__in=TIPOS_AJUSTE)
+            .select_related("producto", "usuario")[:cantidad])
+
+
+# ---------------------------------------------------------------------------
+# CUS23 Consultar movimientos (solo lectura)
+# ---------------------------------------------------------------------------
+
+def consultar_movimientos(usuario, texto="", sede=None, tipo="", desde=None, hasta=None):
+    """Administrador: todas las sedes (puede filtrar una). Almacenero: siempre su sede (RN14)."""
+    if desde and hasta and desde > hasta:
+        raise DatosNoValidos("La fecha «desde» no puede ser posterior a la fecha «hasta».", campo="hasta")
+    movimientos = MovimientoInventario.objects.select_related("producto", "sede", "usuario")
+    if not usuario.ve_todas_las_sedes:
+        movimientos = movimientos.filter(sede=usuario.sede)
+    elif sede is not None:
+        movimientos = movimientos.filter(sede=sede)
+    texto = (texto or "").strip()
+    if texto:
+        movimientos = movimientos.filter(
+            Q(producto__codigo__iexact=texto) | Q(producto__nombre__icontains=texto)
+            | Q(documento_referencia__iexact=texto)
+        )
+    if tipo:
+        if tipo not in TipoMovimiento.values:
+            raise DatosNoValidos("Tipo de movimiento no válido.", campo="tipo")
+        movimientos = movimientos.filter(tipo=tipo)
+    if desde:
+        movimientos = movimientos.filter(fecha_hora__date__gte=desde)
+    if hasta:
+        movimientos = movimientos.filter(fecha_hora__date__lte=hasta)
+    return movimientos
+
+
+def es_entrada(tipo):
+    return tipo in TIPOS_ENTRADA
+
+
+def obtener_producto_activo(pk):
+    """Producto activo por su id, o None (para la pantalla de ajuste)."""
+    try:
+        return Producto.objects.select_related("categoria").filter(pk=int(pk), activo=True).first()
+    except (TypeError, ValueError):
+        return None

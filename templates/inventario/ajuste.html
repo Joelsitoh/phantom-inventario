@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+{% block titulo %}Ajuste de inventario{% endblock %}
+{% block contenido %}
+<header class="encabezado">
+  <h1 class="titulo">Ajuste de inventario <span class="etiqueta-codigo">CUS20</span></h1>
+  <p class="texto-apoyo">Corrige el stock de un producto en {{ sede }}: inventario inicial, mermas, daños, pérdidas o diferencias de conteo.</p>
+</header>
+
+<div class="dos-columnas">
+  <div class="columna-principal">
+    {# Paso 1: producto #}
+    <section class="panel" aria-labelledby="paso-producto">
+      <h2 id="paso-producto" class="panel-titulo"><span class="paso-numero">1</span> Producto</h2>
+      <form method="get" class="buscador-producto" role="search">
+        <label for="{{ busqueda.texto.id_for_label }}" class="visually-hidden">{{ busqueda.texto.label }}</label>
+        <div class="campo-con-icono">
+          <i class="bi bi-upc-scan" aria-hidden="true"></i>
+          {{ busqueda.texto }}
+        </div>
+        <button type="submit" class="btn btn-secundario"><i class="bi bi-search" aria-hidden="true"></i> Buscar</button>
+      </form>
+
+      {% if no_encontrado %}
+        <p class="mensaje-en-linea mensaje-error"><i class="bi bi-x-circle" aria-hidden="true"></i> Producto no encontrado. Revisa el código o prueba con parte del nombre.</p>
+      {% endif %}
+
+      {% if coincidencias %}
+        <p class="mensaje-en-linea">Hay {{ coincidencias|length }} productos que coinciden. Elige uno:</p>
+        <ul class="lista-elegir">
+          {% for p in coincidencias %}
+            <li>
+              <a href="?producto={{ p.pk }}" class="elegir-opcion">
+                <span class="celda-codigo">{{ p.codigo }}</span>
+                <span class="elegir-nombre">{{ p.nombre }}</span>
+                <span class="texto-tenue">{{ p.get_plataforma_display }}</span>
+                <i class="bi bi-chevron-right" aria-hidden="true"></i>
+              </a>
+            </li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+
+      {% if producto %}
+        <div class="producto-elegido">
+          <div>
+            <p class="producto-nombre">{{ producto.nombre }}</p>
+            <p class="producto-detalle"><span class="celda-codigo">{{ producto.codigo }}</span> {{ producto.categoria }}, {{ producto.get_plataforma_display }}</p>
+          </div>
+          <div class="stock-actual{% if stock_actual <= producto.stock_minimo %} en-minimo{% endif %}">
+            <span class="stock-actual-etiqueta">Stock en tu sede</span>
+            <span class="stock-actual-numero">{{ stock_actual }}</span>
+            <span class="stock-actual-minimo">mínimo {{ producto.stock_minimo }}</span>
+          </div>
+        </div>
+      {% endif %}
+    </section>
+
+    {# Paso 2: datos del ajuste #}
+    {% if producto %}
+      <section class="panel" aria-labelledby="paso-ajuste">
+        <h2 id="paso-ajuste" class="panel-titulo"><span class="paso-numero">2</span> Datos del ajuste</h2>
+        <form method="post" novalidate data-envio-con-carga>
+          {% csrf_token %}
+          <input type="hidden" name="producto" value="{{ producto.pk }}">
+          {% if formulario.non_field_errors %}
+            <div class="alerta alerta-danger" role="alert"><i class="bi bi-x-octagon-fill" aria-hidden="true"></i><span class="alerta-texto">{% for e in formulario.non_field_errors %}{{ e }} {% endfor %}</span></div>
+          {% endif %}
+
+          <fieldset class="campo">
+            <legend class="form-label requerido">{{ formulario.tipo.label }}</legend>
+            <div class="selector-segmentado{% if formulario.tipo.errors %} con-error{% endif %}">
+              {% for opcion in formulario.tipo %}
+                <label class="segmento">
+                  {{ opcion.tag }}
+                  <span class="segmento-texto">
+                    <i class="bi {% if forloop.first %}bi-plus-circle{% else %}bi-dash-circle{% endif %}" aria-hidden="true"></i>
+                    {{ opcion.choice_label }}
+                  </span>
+                </label>
+              {% endfor %}
+            </div>
+            {% for e in formulario.tipo.errors %}<p class="campo-error"><i class="bi bi-exclamation-circle" aria-hidden="true"></i> {{ e }}</p>{% endfor %}
+          </fieldset>
+
+          <div class="formulario-rejilla">
+            <div class="campo">
+              <label for="{{ formulario.cantidad.id_for_label }}" class="form-label requerido">{{ formulario.cantidad.label }}</label>
+              {{ formulario.cantidad }}
+              {% for e in formulario.cantidad.errors %}<p class="campo-error"><i class="bi bi-exclamation-circle" aria-hidden="true"></i> {{ e }}</p>{% endfor %}
+            </div>
+            <div class="campo">
+              <label for="{{ formulario.motivo.id_for_label }}" class="form-label requerido">{{ formulario.motivo.label }}</label>
+              {{ formulario.motivo }}
+              {% for e in formulario.motivo.errors %}<p class="campo-error"><i class="bi bi-exclamation-circle" aria-hidden="true"></i> {{ e }}</p>{% endfor %}
+            </div>
+          </div>
+
+          <div class="acciones-formulario">
+            <a href="{% url 'inventario:ajuste' %}" class="btn btn-secundario">Cancelar</a>
+            <button type="submit" class="btn btn-phantom" data-texto-carga="Registrando">
+              <span class="btn-spinner" aria-hidden="true"></span>
+              <span class="btn-texto">Registrar ajuste</span>
+            </button>
+          </div>
+        </form>
+      </section>
+    {% endif %}
+  </div>
+
+  <aside class="columna-lateral">
+    <section class="panel panel-suave" aria-labelledby="guia-motivos">
+      <h2 id="guia-motivos" class="panel-titulo">Qué motivo usar</h2>
+      <dl class="guia">
+        <div><dt>Inventario inicial</dt><dd>Solo positivo. Carga el stock de un producto nuevo.</dd></div>
+        <div><dt>Merma, producto dañado, pérdida</dt><dd>Solo negativos. Sacan unidades que ya no se pueden vender.</dd></div>
+        <div><dt>Diferencia de conteo</dt><dd>Positivo o negativo, según lo contado en el almacén.</dd></div>
+      </dl>
+    </section>
+
+    <section class="panel" aria-labelledby="ultimos-ajustes">
+      <h2 id="ultimos-ajustes" class="panel-titulo">Últimos ajustes en tu sede</h2>
+      {% if ultimos %}
+        <ul class="lista-historial">
+          {% for m in ultimos %}
+            <li>
+              <span class="historial-cantidad {% if m.tipo == 'AJUSTE_POSITIVO' %}positivo{% else %}negativo{% endif %}">{% if m.tipo == 'AJUSTE_POSITIVO' %}+{% else %}−{% endif %}{{ m.cantidad }}</span>
+              <span class="historial-texto">
+                <strong>{{ m.producto.nombre }}</strong>
+                <span>{{ m.get_motivo_display }}, {{ m.fecha_hora|date:"d/m/Y H:i" }}</span>
+              </span>
+            </li>
+          {% endfor %}
+        </ul>
+        <a href="{% url 'inventario:movimientos' %}" class="enlace-mas">Ver todos los movimientos <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+      {% else %}
+        <p class="texto-tenue mb-0">Todavía no hay ajustes registrados.</p>
+      {% endif %}
+    </section>
+  </aside>
+</div>
+{% endblock %}

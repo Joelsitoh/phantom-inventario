@@ -3,6 +3,7 @@
 from django import forms
 
 from catalogo.models import Categoria
+from core.forms import ConErroresMarcados
 
 
 class FormularioConsultaStock(forms.Form):
@@ -17,3 +18,56 @@ class FormularioConsultaStock(forms.Form):
         label="Categoría", required=False, queryset=Categoria.objects.filter(activo=True), empty_label="Todas",
         widget=forms.Select(attrs={"class": "form-select"}),
     )
+
+
+class FormularioBuscarProducto(forms.Form):
+    """Paso «ingresar producto» de CUS20 (y luego de venta y transferencia)."""
+
+    texto = forms.CharField(
+        label="Producto (código o nombre)", max_length=150,
+        widget=forms.TextInput(attrs={"class": "form-control", "placeholder": "Escanea el código o escribe parte del nombre",
+                                      "autocomplete": "off", "autofocus": True}),
+    )
+
+
+class FormularioAjuste(ConErroresMarcados, forms.Form):
+    """i_AjusteInventario (CUS20): solo revisa el formato; las reglas están en registrar_ajuste()."""
+
+    tipo = forms.ChoiceField(label="Tipo de ajuste", widget=forms.RadioSelect)
+    cantidad = forms.IntegerField(
+        label="Cantidad", min_value=1,
+        error_messages={"min_value": "La cantidad debe ser mayor que cero.", "invalid": "Ingrese un número entero."},
+        widget=forms.NumberInput(attrs={"class": "form-control", "min": "1", "step": "1", "inputmode": "numeric"}),
+    )
+    motivo = forms.ChoiceField(label="Motivo", widget=forms.Select(attrs={"class": "form-select"}))
+
+    def __init__(self, *args, **kwargs):
+        from .models import MotivoAjuste
+        from .services import TIPOS_DE_AJUSTE
+        super().__init__(*args, **kwargs)
+        self.fields["tipo"].choices = list(TIPOS_DE_AJUSTE.items())
+        self.fields["motivo"].choices = [("", "Seleccione")] + list(MotivoAjuste.choices)
+
+
+class FormularioMovimientos(ConErroresMarcados, forms.Form):
+    """Filtros de CUS23 (todos opcionales)."""
+
+    texto = forms.CharField(label="Producto o documento", required=False, max_length=150,
+                            widget=forms.TextInput(attrs={"class": "form-control", "type": "search",
+                                                          "placeholder": "Código, nombre o N.° de documento"}))
+    sede = forms.ModelChoiceField(label="Sede", required=False, queryset=None, empty_label="Todas",
+                                  widget=forms.Select(attrs={"class": "form-select"}))
+    tipo = forms.ChoiceField(label="Tipo", required=False, widget=forms.Select(attrs={"class": "form-select"}))
+    desde = forms.DateField(label="Desde", required=False,
+                            widget=forms.DateInput(attrs={"class": "form-control", "type": "date"}, format="%Y-%m-%d"))
+    hasta = forms.DateField(label="Hasta", required=False,
+                            widget=forms.DateInput(attrs={"class": "form-control", "type": "date"}, format="%Y-%m-%d"))
+
+    def __init__(self, *args, usuario=None, **kwargs):
+        from core.models import Sede
+        from .models import TipoMovimiento
+        super().__init__(*args, **kwargs)
+        self.fields["sede"].queryset = Sede.objects.all()
+        self.fields["tipo"].choices = [("", "Todos")] + list(TipoMovimiento.choices)
+        if usuario is not None and not usuario.ve_todas_las_sedes:
+            del self.fields["sede"]   # el almacenero solo ve su sede: no hay filtro de sede

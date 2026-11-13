@@ -35,7 +35,20 @@ def aplicar_estilo(formulario):
         widget.attrs["class"] = (widget.attrs.get("class", "") + " " + clase).strip()
 
 
-class FormularioModelo(forms.ModelForm):
+class ConErroresMarcados:
+    """Mezcla para formularios: el campo con error se pinta en rojo y lo anuncian los lectores de pantalla."""
+
+    def add_error(self, field, error):
+        super().add_error(field, error)
+        for nombre in self.errors:
+            if nombre in self.fields:
+                attrs = self.fields[nombre].widget.attrs
+                if "is-invalid" not in attrs.get("class", ""):
+                    attrs["class"] = attrs.get("class", "") + " is-invalid"
+                attrs["aria-invalid"] = "true"
+
+
+class FormularioModelo(ConErroresMarcados, forms.ModelForm):
     """Base de los formularios de registro y modificación.
 
     El formulario revisa el FORMATO de cada dato (obligatorio, longitud, número mínimo).
@@ -48,16 +61,6 @@ class FormularioModelo(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         aplicar_estilo(self)
-
-    def add_error(self, field, error):
-        super().add_error(field, error)
-        # El campo con error se pinta en rojo y lo anuncian los lectores de pantalla.
-        for nombre in self.errors:
-            if nombre in self.fields:
-                attrs = self.fields[nombre].widget.attrs
-                if "is-invalid" not in attrs.get("class", ""):
-                    attrs["class"] = attrs.get("class", "") + " is-invalid"
-                attrs["aria-invalid"] = "true"
 
     def _post_clean(self):
         # Django validaría aquí el modelo (únicos y CHECK) con mensajes técnicos. No lo hace:

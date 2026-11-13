@@ -2,9 +2,9 @@
 
     python manage.py cargar_datos_demo
 
-Estado actual (E3): sedes, usuarios de cada rol, categorías, 21 productos y su stock inicial.
-Pendiente para E5: proveedores, clientes y solicitudes pendientes; y cambiar la carga del
-stock inicial para que use registrar_ajuste() (CUS20) en vez de actualizar_stock() directo.
+Carga (E5, completo): 3 sedes, 8 usuarios (uno por rol y por sede), 5 categorías, 21 productos,
+su stock inicial con registrar_ajuste() motivo «inventario inicial» (CUS20), 3 proveedores,
+5 clientes y 2 solicitudes de reposición pendientes (para demostrar CUS14 y CUS16).
 
 Las credenciales de prueba se documentan en sistema/README.md. NO usar en producción real.
 """
@@ -15,9 +15,11 @@ from django.core.management.base import BaseCommand
 from django.db import transaction
 
 from catalogo.models import Categoria, Plataforma, Producto
+from compras.models import EstadoSolicitud, Proveedor, SolicitudReposicion
 from core.models import Rol, Sede, Usuario
 from inventario.models import MotivoAjuste, MovimientoInventario, TipoMovimiento
-from inventario.services import actualizar_stock, asegurar_existencias_de_producto
+from inventario.services import asegurar_existencias_de_producto, registrar_ajuste
+from ventas.models import Cliente
 
 CLAVE_DEMO = "Phantom.2026"
 
@@ -75,6 +77,30 @@ PRODUCTOS = [
     ("7750000000215", "Figura amiibo Pikachu", "Figuras coleccionables", N, "Nintendo", "89.90", "60.00", 4, (8, 7, 3)),
 ]
 
+PROVEEDORES = [
+    # RUC (ficticio), razón social, dirección, teléfono, correo, contacto
+    ("20601111111", "Distribuidora Andina de Videojuegos S.A.C.", "Av. Argentina 2450, Lima", "(01) 425-1100",
+     "ventas@andinagames.pe", "Patricia Gómez"),
+    ("20602222222", "Importaciones Pixel S.A.C.", "Jr. Paruro 980, Lima", "(01) 330-2200",
+     "pedidos@pixelimport.pe", "Ricardo Salinas"),
+    ("20603333333", "Coleccionables del Norte E.I.R.L.", "Av. Larco 615, Trujillo", "(044) 221-330",
+     "contacto@coleccionablesnorte.pe", "Milagros Díaz"),
+]
+
+CLIENTES = [
+    ("DNI", "72345678", "Ana Lucía Torres Vega"),
+    ("DNI", "70123456", "Bruno Castillo Díaz"),
+    ("DNI", "74561238", "Camila Rojas Medina"),
+    ("CE", "001234567", "Diego Fernández López"),
+    ("RUC", "20604444444", "Inversiones Gamer Norte S.A.C."),
+]
+
+SOLICITUDES = [
+    # código de sede, código de producto, cantidad (productos que quedan en stock mínimo)
+    ("TRU", "7750000000031", 10),   # Halo Infinite en Trujillo
+    ("CIX", "7750000000130", 8),    # Joy-Con par Neón en Chiclayo
+]
+
 
 class Command(BaseCommand):
     help = "Carga los datos de demostración de PHANTOM (no duplica si ya existen)."
@@ -119,12 +145,34 @@ class Command(BaseCommand):
                           "stock_minimo": minimo, "activo": True},
             )
             asegurar_existencias_de_producto(producto)
-            # Stock inicial = ajuste positivo con motivo «inventario inicial» (README 5.6), una sola vez.
+            # Stock inicial = ajuste positivo con motivo «inventario inicial» (CUS20, README 5.6), una sola vez.
             for codigo_sede, cantidad in zip(orden_sedes, iniciales):
                 sede = sedes[codigo_sede]
                 if cantidad > 0 and not MovimientoInventario.objects.filter(producto=producto, sede=sede).exists():
-                    actualizar_stock(producto, sede, cantidad, TipoMovimiento.AJUSTE_POSITIVO,
-                                     almaceneros[codigo_sede], "AJUSTE", MotivoAjuste.INVENTARIO_INICIAL)
+                    registrar_ajuste(almaceneros[codigo_sede], producto, TipoMovimiento.AJUSTE_POSITIVO,
+                                     cantidad, MotivoAjuste.INVENTARIO_INICIAL)
                     cargados += 1
         self.stdout.write(f"Productos: {len(PRODUCTOS)} (stock inicial cargado en {cargados} combinaciones nuevas)")
+
+        for ruc, razon, direccion, telefono, correo, contacto in PROVEEDORES:
+            Proveedor.objects.update_or_create(ruc=ruc, defaults={
+                "razon_social": razon, "direccion": direccion, "telefono": telefono, "correo": correo,
+                "contacto": contacto, "activo": True})
+        self.stdout.write(f"Proveedores: {len(PROVEEDORES)}")
+
+        for tipo, numero, nombre in CLIENTES:
+            Cliente.objects.update_or_create(tipo_documento=tipo, numero_documento=numero, defaults={"nombre": nombre})
+        self.stdout.write(f"Clientes: {len(CLIENTES)}")
+
+        nuevas = 0
+        for codigo_sede, codigo_producto, cantidad in SOLICITUDES:
+            sede, producto = sedes[codigo_sede], Producto.objects.get(codigo=codigo_producto)
+            if not SolicitudReposicion.objects.filter(sede=sede, producto=producto).exists():
+                # Se crea directo; el servicio registrar_solicitud (CUS15) llega en E7.
+                solicitud = SolicitudReposicion.objects.create(
+                    sede=sede, producto=producto, cantidad_solicitada=cantidad,
+                    solicitante=almaceneros[codigo_sede], estado=EstadoSolicitud.PENDIENTE)
+                solicitud.asignar_numero()
+                nuevas += 1
+        self.stdout.write(f"Solicitudes de reposición pendientes: {len(SOLICITUDES)} ({nuevas} nuevas)")
         self.stdout.write(self.style.SUCCESS("Datos de demostración cargados."))

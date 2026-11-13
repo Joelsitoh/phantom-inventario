@@ -41,3 +41,17 @@ class DatosDemoInventarioTest(TestCase):
         # Hay productos en stock mínimo para poder demostrar alertas (PLAN 9).
         en_minimo = [f for f in ProductoSede.objects.select_related("producto") if f.stock <= f.producto.stock_minimo]
         self.assertGreaterEqual(len(en_minimo), 3)
+
+
+class DatosDemoCompletosTest(TestCase):
+    def test_proveedores_clientes_y_solicitudes_sin_duplicar(self):
+        from compras.models import Proveedor, SolicitudReposicion
+        from ventas.models import Cliente
+
+        call_command("cargar_datos_demo", stdout=StringIO())
+        call_command("cargar_datos_demo", stdout=StringIO())
+        self.assertEqual(Proveedor.objects.count(), 3)
+        self.assertEqual(Cliente.objects.count(), 5)
+        solicitudes = list(SolicitudReposicion.objects.all())
+        self.assertEqual(len(solicitudes), 2)
+        self.assertTrue(all(s.estado == "PENDIENTE" and s.numero.startswith("SR-") for s in solicitudes))
