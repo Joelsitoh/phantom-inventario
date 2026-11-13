@@ -89,12 +89,20 @@ def exportar_reporte(reporte, formato):
     return _excel(reporte), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", f"{nombre}.xlsx"
 
 
+ANCHOS_PDF = {"codigo": 14, "producto": 30, "categoria": 16, "sede": 15, "stock": 7, "minimo": 7,
+              "faltante": 8, "costo": 11, "valor": 12}   # proporción de cada columna en la hoja
+
+
 def _pdf(reporte):
     from xhtml2pdf import pisa
 
+    total = sum(ANCHOS_PDF[clave] for _t, clave, _c in reporte["columnas"])
+    # El ancho va como texto con punto decimal: la plantilla en español lo escribiría con coma («17,1»).
+    columnas = [(titulo, clave, clase, f"{ANCHOS_PDF[clave] * 100 / total:.1f}")
+                for titulo, clave, clase in reporte["columnas"]]
     salida = BytesIO()
-    resultado = pisa.CreatePDF(render_to_string("reportes/reporte_pdf.html", {"r": reporte}), dest=salida,
-                               encoding="utf-8")
+    resultado = pisa.CreatePDF(render_to_string("reportes/reporte_pdf.html", {"r": reporte, "columnas": columnas}),
+                               dest=salida, encoding="utf-8")
     if resultado.err:
         raise DatosNoValidos("No se pudo generar el PDF.")
     return salida.getvalue()
@@ -121,9 +129,16 @@ def _excel(reporte):
     for n, fila in enumerate(reporte["filas"], start=fila_titulos + 1):
         for indice, (_titulo, clave, clase) in enumerate(reporte["columnas"], start=1):
             valor = fila[clave]
-            celda = hoja.cell(row=n, column=indice, value=float(valor) if clase == "dinero" else valor)
+            if clase == "dinero":
+                valor = float(valor)
+            elif clave == "codigo" and str(valor).isdigit() and len(str(valor)) <= 15:
+                valor = int(valor)          # como número: Excel no marca «número guardado como texto»
+            celda = hoja.cell(row=n, column=indice, value=valor)
             if clase == "dinero":
                 celda.number_format = '"S/" #,##0.00'
+            elif clave == "codigo":
+                celda.number_format = "0"
+                celda.alignment = Alignment(horizontal="left")
     fila_total = fila_titulos + len(reporte["filas"]) + 1
     hoja.cell(row=fila_total, column=1, value="Total").font = Font(bold=True)
     for indice, (_titulo, clave, clase) in enumerate(reporte["columnas"], start=1):

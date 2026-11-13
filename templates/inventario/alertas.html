@@ -3,7 +3,7 @@
 {% block contenido %}
 <header class="encabezado encabezado-con-accion">
   <div>
-    <h1 class="titulo">Alertas de stock mínimo <span class="etiqueta-codigo">CUS14</span></h1>
+    <h1 class="titulo">Alertas de stock mínimo</h1>
     <p class="texto-apoyo">Productos cuyo stock llegó a su mínimo o está por debajo{% if es_almacenero %} en {{ user.sede }}{% endif %}.</p>
   </div>
   {% if not es_almacenero %}

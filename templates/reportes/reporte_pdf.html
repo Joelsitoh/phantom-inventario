@@ -13,8 +13,8 @@
   .datos { margin: 10pt 0; color: #5f5878; }
   table.detalle { width: 100%; }
   .detalle th { background-color: #f5f3f9; color: #5f5878; font-size: 7.5pt; text-transform: uppercase; padding: 4pt; text-align: left; border-bottom: 1pt solid #cfc6e2; }
-  .detalle td { padding: 4pt; border-bottom: 0.5pt solid #e3ddef; }
-  .num { text-align: right; }
+  .detalle td { padding: 4pt; border-bottom: 0.5pt solid #e3ddef; vertical-align: top; }
+  .detalle th.num, .detalle td.num { text-align: right; }
   .total td { font-weight: bold; font-size: 10pt; border-top: 1.5pt solid #24124a; border-bottom: 0; }
   .nota { margin-top: 12pt; font-size: 7.5pt; color: #8b84a2; }
 </style>
@@ -22,8 +22,8 @@
 <body>
   <table class="cabecera" width="100%"><tr><td class="marca">PHANTOM</td><td class="derecha">Reporte de inventario<br><strong>{{ r.titulo }}</strong></td></tr></table>
   <p class="datos">Sede: <b>{{ r.sede }}</b>. Generado: {{ r.fecha|date:"d/m/Y H:i" }}. Filas: {{ r.productos }}.</p>
-  <table class="detalle">
-    <thead><tr>{% for titulo, clave, clase in r.columnas %}<th class="{% if clase == 'num' or clase == 'dinero' %}num{% endif %}">{{ titulo }}</th>{% endfor %}</tr></thead>
+  <table class="detalle" repeat="1">
+    <thead><tr>{% for titulo, clave, clase, ancho in columnas %}<th width="{{ ancho }}%" class="{% if clase == 'num' or clase == 'dinero' %}num{% endif %}">{{ titulo }}</th>{% endfor %}</tr></thead>
     <tbody>
       {% for f in r.filas %}
         <tr>
@@ -39,6 +39,6 @@
       </tr>
     </tbody>
   </table>
-  <p class="nota">Valores a costo de compra registrado del producto, sin IGV. Documento interno de Phantom.</p>
+  <p class="nota">{% if r.tipo == "VALORIZADO" %}Valores a costo de compra registrado del producto, sin IGV. {% endif %}Documento interno de Phantom.</p>
 </body>
 </html>

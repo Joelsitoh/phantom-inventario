@@ -4,7 +4,7 @@
 <header class="encabezado encabezado-con-accion">
   <div>
     <a href="{% url 'inventario:transferencias' %}" class="enlace-volver"><i class="bi bi-arrow-left" aria-hidden="true"></i> Transferencias</a>
-    <h1 class="titulo">Transferencia {{ t.numero }} <span class="etiqueta-codigo">{% if confirmable %}CUS22{% else %}CUS21{% endif %}</span></h1>
+    <h1 class="titulo">Transferencia {{ t.numero }}</h1>
   </div>
   {% if confirmable %}
     <form method="post" action="{% url 'inventario:transferencia_confirmar' t.pk %}" data-envio-con-carga>
