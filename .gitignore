@@ -1,0 +1,15 @@
+# Entorno virtual y configuración local (no se suben)
+.venv/
+.env
+# Python
+__pycache__/
+*.py[cod]
+# Django
+staticfiles/
+media/
+*.sqlite3
+# Editores y sistema
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini

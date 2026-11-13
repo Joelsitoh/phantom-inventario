@@ -1,0 +1,25 @@
+/* Estilo propio de PHANTOM (diseño uniforme, RNF05). Colores definitivos en E11. */
+:root {
+  --phantom-morado: #4b1d8f;
+  --phantom-morado-oscuro: #2e1159;
+  --phantom-acento: #00c2a8;
+}
+
+body { background: #f5f4f9; min-height: 100vh; display: flex; flex-direction: column; }
+body > .container-fluid, body > main { flex: 1; }
+
+.barra-phantom { background: linear-gradient(90deg, var(--phantom-morado-oscuro), var(--phantom-morado)); }
+
+.menu-lateral { background: #fff; border-right: 1px solid #e3e0ec; min-height: calc(100vh - 56px); }
+.menu-lateral .menu-grupo { color: #8a84a0; letter-spacing: .04em; }
+.menu-lateral .nav-link { color: #2b2540; border-radius: .375rem; padding: .4rem .6rem; }
+.menu-lateral .nav-link:hover { background: #f0ecf8; }
+.menu-lateral .nav-link.active { background: var(--phantom-morado); color: #fff; }
+.menu-lateral .nav-link i { width: 1.25rem; display: inline-block; }
+
+.btn-phantom { background: var(--phantom-morado); border-color: var(--phantom-morado); color: #fff; }
+.btn-phantom:hover, .btn-phantom:focus { background: var(--phantom-morado-oscuro); border-color: var(--phantom-morado-oscuro); color: #fff; }
+
+.card.acceso { color: #2b2540; border-color: #e3e0ec; transition: border-color .15s, box-shadow .15s; }
+.card.acceso:hover { border-color: var(--phantom-morado); box-shadow: 0 .25rem .75rem rgba(75, 29, 143, .12); }
+.card.acceso i { color: var(--phantom-morado); }
