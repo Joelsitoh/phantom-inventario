@@ -193,3 +193,10 @@ class PaginasDeErrorTest(TestCase):
         respuesta = self.client.get("/no-existe/")
         self.assertContains(respuesta, "Página no encontrada", status_code=404)
         self.assertContains(respuesta, "Iniciar sesión", status_code=404)
+
+
+class FaviconTest(TestCase):
+    def test_favicon_sin_sesion_lleva_al_logo(self):
+        respuesta = self.client.get("/favicon.ico")
+        self.assertEqual(respuesta.status_code, 301)
+        self.assertTrue(respuesta["Location"].endswith("img/logo.svg"))

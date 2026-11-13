@@ -36,12 +36,6 @@ def principal(request):
     return render(request, "core/principal.html", datos_pantalla_principal(request.user))
 
 
-def pagina_en_construccion(request, titulo, casos, etapa):
-    """Pantalla provisional de una opción del menú que se construye en una etapa posterior.
-    La vista que la llama ya tiene su @rol_requerido definitivo."""
-    return render(request, "core/en_construccion.html", {"titulo": titulo, "casos": casos, "etapa": etapa})
-
-
 USUARIOS = Mantenimiento(
     titulo="Usuarios", singular="usuario", femenino=False, caso="CUS02",
     descripcion="Cuentas de acceso. Un usuario desactivado ya no puede iniciar sesión; nunca se elimina.",

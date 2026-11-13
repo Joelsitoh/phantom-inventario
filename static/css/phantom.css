@@ -371,6 +371,7 @@ body {
 .muestra-minimo { width: .8rem; height: .8rem; border-radius: 3px; background: var(--ph-rojo-suave); box-shadow: inset 0 0 0 1px #f0a9b7; }
 
 .tabla-contenedor {
+  position: relative;   /* los textos ocultos (para lectores de pantalla) no se salen del marco con desplazamiento */
   overflow-x: auto; background: var(--ph-superficie);
   border: 1px solid var(--ph-borde); border-radius: var(--ph-radio);
 }

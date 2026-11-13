@@ -95,3 +95,11 @@ Capas (RNF10): **plantilla** (`i_…` del informe) → **vista** (`views.py`, si
 3. Invitar a los otros integrantes en *Settings → Collaborators*.
 
 El archivo `.env` y la carpeta `.venv/` **no se suben** (están en `.gitignore`): cada integrante crea los suyos con los pasos 1 y 2.
+
+## 8. Documentos de apoyo para el informe
+
+| Archivo | Para qué sirve |
+|---|---|
+| `docs/requisitos_no_funcionales.md` | Cada RNF con cómo se cumple y la prueba que lo demuestra (defensa). |
+| `docs/mapa_navegacion.md` | Mapa de pantallas por rol (sección 3.4 Interfaces). |
+| `docs/diseno/` | Referencias del rediseño visual (logo y patrón a evitar). |
