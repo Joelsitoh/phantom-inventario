@@ -103,3 +103,12 @@ El archivo `.env` y la carpeta `.venv/` **no se suben** (están en `.gitignore`)
 | `docs/requisitos_no_funcionales.md` | Cada RNF con cómo se cumple y la prueba que lo demuestra (defensa). |
 | `docs/mapa_navegacion.md` | Mapa de pantallas por rol (sección 3.4 Interfaces). |
 | `docs/diseno/` | Referencias del rediseño visual (logo y patrón a evitar). |
+
+## 9. Sistema publicado en internet (E12)
+
+- **Enlace:** https://phantom-0408.onrender.com (los mismos usuarios de la sección 4).
+- **Aplicación:** Render, plan gratuito (servicio `phantom`, creado con el Blueprint `render.yaml`). Cada `git push` a `main` vuelve a publicar solo.
+- **Base de datos:** Neon, PostgreSQL, región AWS US East 2 (Ohio), conexión directa (sin «pooling»).
+- **Claves:** `SECRET_KEY` la genera Render; `DATABASE_URL` se pegó a mano en Render (Environment). Ninguna está en el código.
+- **Ojo, plan gratuito:** si nadie entra en unos 15 minutos el sitio «se duerme» y la primera visita tarda cerca de 1 minuto. Antes de exponer, abrirlo con anticipación.
+- Para cambiar la contraseña de la base: Neon → *Roles* → `neondb_owner` → *Reset password*; copiar la nueva dirección (Connect, sin pooling) y pegarla en Render → servicio `phantom` → *Environment* → `DATABASE_URL` → *Save*.
