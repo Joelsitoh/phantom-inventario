@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block titulo %}{{ titulo }}{% endblock %}
+{% block contenido %}
+<header class="encabezado">
+  <a href="{{ url_lista }}" class="enlace-volver"><i class="bi bi-arrow-left" aria-hidden="true"></i> {{ m.titulo }}</a>
+  <h1 class="titulo">{{ titulo }} <span class="etiqueta-codigo">{{ m.caso }}</span></h1>
+  {% if objeto %}<p class="texto-apoyo">Estás modificando «{{ objeto }}».</p>{% endif %}
+</header>
+
+<form method="post" class="formulario" novalidate data-envio-con-carga>
+  {% csrf_token %}
+  {% if formulario.non_field_errors %}
+    <div class="alerta alerta-danger" role="alert">
+      <i class="bi bi-x-octagon-fill" aria-hidden="true"></i>
+      <span class="alerta-texto">{% for e in formulario.non_field_errors %}{{ e }} {% endfor %}</span>
+    </div>
+  {% elif formulario.errors %}
+    <div class="alerta alerta-danger" role="alert">
+      <i class="bi bi-x-octagon-fill" aria-hidden="true"></i>
+      <span class="alerta-texto">Revisa los campos marcados.</span>
+    </div>
+  {% endif %}
+
+  {% for titulo_seccion, campos in secciones %}
+    <fieldset class="formulario-seccion">
+      {% if titulo_seccion %}<legend class="formulario-seccion-titulo">{{ titulo_seccion }}</legend>{% endif %}
+      <div class="formulario-rejilla">
+        {% for campo in campos %}
+          <div class="campo{% if campo.name in formulario.campos_anchos %} campo-ancho{% endif %}">
+            <label for="{{ campo.id_for_label }}" class="form-label{% if campo.field.required and not campo.field.disabled %} requerido{% endif %}">{{ campo.label }}</label>
+            {{ campo }}
+            {% if campo.help_text %}<p class="campo-ayuda">{{ campo.help_text }}</p>{% endif %}
+            {% for e in campo.errors %}<p class="campo-error"><i class="bi bi-exclamation-circle" aria-hidden="true"></i> {{ e }}</p>{% endfor %}
+          </div>
+        {% endfor %}
+      </div>
+    </fieldset>
+  {% endfor %}
+
+  <div class="formulario-pie">
+    <p class="campo-ayuda"><span class="marca-requerido" aria-hidden="true">*</span> Obligatorio</p>
+    <div class="formulario-acciones">
+      <a href="{{ url_lista }}" class="btn btn-secundario">Cancelar</a>
+      <button type="submit" class="btn btn-phantom" data-texto-carga="Guardando">
+        <span class="btn-spinner" aria-hidden="true"></span>
+        <span class="btn-texto">Guardar</span>
+      </button>
+    </div>
+  </div>
+</form>
+{% endblock %}

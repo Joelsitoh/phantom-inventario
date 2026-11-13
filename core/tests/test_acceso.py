@@ -18,6 +18,9 @@ APPS_PROPIAS = ("core", "catalogo", "inventario", "ventas", "compras", "reportes
 VISTAS_SIN_ROL = {"core:iniciar_sesion", "core:cerrar_sesion"}  # login (público) y logout (solo cierra)
 
 
+PARAMETROS = {}  # nombre de URL -> argumentos de ejemplo (ej. pk=1)
+
+
 def urls_del_sistema():
     """Nombres de todas las URLs de las apps propias (ej. 'ventas:registrar_venta')."""
     nombres = []
@@ -25,8 +28,14 @@ def urls_del_sistema():
         if isinstance(grupo, URLResolver) and grupo.namespace in APPS_PROPIAS:
             for patron in grupo.url_patterns:
                 if isinstance(patron, URLPattern) and patron.name:
-                    nombres.append(f"{grupo.namespace}:{patron.name}")
+                    nombre = f"{grupo.namespace}:{patron.name}"
+                    PARAMETROS[nombre] = {clave: 1 for clave in patron.pattern.converters}
+                    nombres.append(nombre)
     return nombres
+
+
+def url_de(nombre):
+    return reverse(nombre, kwargs=PARAMETROS.get(nombre) or None)
 
 
 class Cus01IniciarSesionTest(TestCase):
@@ -78,7 +87,7 @@ class SesionObligatoriaTest(TestCase):
             if nombre == "core:iniciar_sesion":
                 continue
             with self.subTest(url=nombre):
-                url = reverse(nombre)
+                url = url_de(nombre)
                 respuesta = self.client.get(url)
                 self.assertEqual(respuesta.status_code, 302)
                 self.assertTrue(respuesta["Location"].startswith(URL_LOGIN))
@@ -129,7 +138,7 @@ class PermisosPorRolTest(TestCase):
             if nombre in VISTAS_SIN_ROL:
                 continue
             with self.subTest(url=nombre):
-                self.assertTrue(hasattr(resolve(reverse(nombre)).func, "roles_permitidos"),
+                self.assertTrue(hasattr(resolve(url_de(nombre)).func, "roles_permitidos"),
                                 f"{nombre} no tiene @rol_requerido")
 
     def test_rf03_cada_rol_ve_solo_su_menu(self):
