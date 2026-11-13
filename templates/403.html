@@ -1,0 +1,4 @@
+{% extends "base.html" %}
+{% block titulo %}Sin permiso{% endblock %}
+{% block contenido %}{% include "error.html" with icono="bi-shield-lock" titulo="No tiene permiso" texto="Su rol no tiene acceso a esta opción del sistema." %}{% endblock %}
+{% block contenido_sin_sesion %}{% include "error.html" with icono="bi-shield-lock" titulo="No tiene permiso" texto="Su rol no tiene acceso a esta opción del sistema." %}{% endblock %}

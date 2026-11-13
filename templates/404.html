@@ -1,0 +1,4 @@
+{% extends "base.html" %}
+{% block titulo %}Página no encontrada{% endblock %}
+{% block contenido %}{% include "error.html" with icono="bi-question-circle" titulo="Página no encontrada" texto="La dirección que buscó no existe en el sistema." %}{% endblock %}
+{% block contenido_sin_sesion %}{% include "error.html" with icono="bi-question-circle" titulo="Página no encontrada" texto="La dirección que buscó no existe en el sistema." %}{% endblock %}
