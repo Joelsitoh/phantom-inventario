@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block titulo %}Consultar stock{% endblock %}
+{% block contenido %}
+<header class="encabezado">
+  <h1 class="titulo">Consultar stock <span class="etiqueta-codigo">CUS10</span></h1>
+  <p class="texto-apoyo">
+    {% if sede_propia %}Stock de tu sede, {{ sede_propia }}, y de las demás sedes como referencia.{% else %}Stock de cada producto en todas las sedes.{% endif %}
+  </p>
+</header>
+
+<form method="get" class="filtros" role="search" aria-label="Buscar productos">
+  <div class="filtro filtro-texto">
+    <label for="{{ formulario.texto.id_for_label }}" class="form-label">{{ formulario.texto.label }}</label>
+    <div class="campo-con-icono">
+      <i class="bi bi-search" aria-hidden="true"></i>
+      {{ formulario.texto }}
+    </div>
+  </div>
+  <div class="filtro">
+    <label for="{{ formulario.categoria.id_for_label }}" class="form-label">{{ formulario.categoria.label }}</label>
+    {{ formulario.categoria }}
+  </div>
+  <div class="filtro-acciones">
+    <button type="submit" class="btn btn-phantom"><i class="bi bi-search" aria-hidden="true"></i> Buscar</button>
+    {% if hay_filtros %}<a href="{% url 'inventario:consultar_stock' %}" class="btn btn-secundario">Limpiar</a>{% endif %}
+  </div>
+</form>
+
+{% if filas %}
+  <div class="resumen-tabla">
+    <p class="resumen-conteo"><strong>{{ filas|length }}</strong> producto{{ filas|length|pluralize }}{% if recortado %} (se muestran los primeros {{ limite }}; afina la búsqueda){% endif %}</p>
+    <p class="leyenda"><span class="muestra-minimo" aria-hidden="true"></span> En stock mínimo o por debajo</p>
+  </div>
+
+  <div class="tabla-contenedor" tabindex="0" aria-label="Tabla de stock por sede">
+    <table class="tabla">
+      <thead>
+        <tr>
+          <th scope="col">Código</th>
+          <th scope="col" class="col-producto">Producto</th>
+          <th scope="col">Categoría</th>
+          <th scope="col" class="num">Mínimo</th>
+          {% for sede in sedes %}
+            <th scope="col" class="num col-sede{% if sede_propia and forloop.first %} col-propia{% endif %}">
+              {{ sede.nombre }}{% if sede_propia and forloop.first %}<span class="col-propia-etiqueta">tu sede</span>{% endif %}
+            </th>
+          {% endfor %}
+          <th scope="col" class="num">Total</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for fila in filas %}
+          <tr>
+            <td class="celda-codigo">{{ fila.producto.codigo }}</td>
+            <td class="col-producto">
+              <span class="celda-producto">{{ fila.producto.nombre }}</span>
+              <span class="celda-detalle">{{ fila.producto.get_plataforma_display }}, {{ fila.producto.marca }}</span>
+            </td>
+            <td>{{ fila.producto.categoria }}</td>
+            <td class="num texto-tenue">{{ fila.producto.stock_minimo }}</td>
+            {% for celda in fila.celdas %}
+              <td class="num{% if sede_propia and forloop.first %} col-propia{% endif %}">
+                {% if celda.en_minimo %}
+                  <span class="stock stock-minimo" title="En stock mínimo en {{ celda.sede }}">
+                    <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>{{ celda.stock }}<span class="visually-hidden"> (en stock mínimo)</span>
+                  </span>
+                {% else %}
+                  <span class="stock">{{ celda.stock }}</span>
+                {% endif %}
+              </td>
+            {% endfor %}
+            <td class="num celda-total">{{ fila.total }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <div class="vacio">
+    <i class="bi bi-box-seam vacio-icono" aria-hidden="true"></i>
+    {% if hay_filtros %}
+      <p class="vacio-titulo">No se encontraron productos</p>
+      <p class="vacio-texto">Prueba con otro código, otra parte del nombre o «Todas» en categoría.</p>
+    {% else %}
+      <p class="vacio-titulo">Todavía no hay productos activos</p>
+      <p class="vacio-texto">El administrador los registra en Productos.</p>
+    {% endif %}
+  </div>
+{% endif %}
+{% endblock %}

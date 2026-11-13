@@ -1,10 +1,24 @@
+from django.shortcuts import render
+
 from core.permisos import ADMIN, ALMACENERO, COMPRAS, TODOS, rol_requerido
 from core.views import pagina_en_construccion
 
+from . import services
+from .forms import FormularioConsultaStock
+
 
 @rol_requerido(*TODOS)
-def consultar_stock(request):  # CUS10 – se construye en E3
-    return pagina_en_construccion(request, "Consultar stock", "CUS10", "E3")
+def consultar_stock(request):
+    """CUS10 Consultar stock: busca por código, nombre o categoría y muestra el stock por sede."""
+    formulario = FormularioConsultaStock(request.GET or None)
+    texto = categoria = None
+    if formulario.is_valid():
+        texto = formulario.cleaned_data["texto"]
+        categoria = formulario.cleaned_data["categoria"]
+    resultado = services.consultar_stock(request.user, texto, categoria)
+    return render(request, "inventario/consultar_stock.html", {
+        "formulario": formulario, "hay_filtros": bool(texto or categoria), **resultado,
+    })
 
 
 @rol_requerido(ALMACENERO, COMPRAS)

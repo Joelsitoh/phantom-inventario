@@ -346,6 +346,77 @@ body {
 }
 .alerta-cerrar:hover { opacity: 1; }
 
+/* ----- Filtros de búsqueda ----------------------------------------------- */
+.filtros {
+  display: flex; flex-wrap: wrap; align-items: flex-end; gap: .9rem 1rem;
+  margin-bottom: 1.5rem; padding: 1rem 1.1rem;
+  background: var(--ph-superficie); border: 1px solid var(--ph-borde); border-radius: var(--ph-radio);
+}
+.filtro { display: flex; flex-direction: column; min-width: 190px; }
+.filtro-texto { flex: 1 1 280px; }
+.filtro .form-label { font-size: .82rem; }
+.filtro-acciones { display: flex; gap: .5rem; }
+.campo-con-icono { position: relative; }
+.campo-con-icono > i {
+  position: absolute; left: .8rem; top: 50%; transform: translateY(-50%);
+  color: var(--ph-texto-3); pointer-events: none; transition: color var(--ph-rapido) ease;
+}
+.campo-con-icono .form-control { padding-left: 2.3rem; }
+.campo-con-icono:focus-within > i { color: var(--ph-violeta); }
+
+/* ----- Tablas de datos --------------------------------------------------- */
+.resumen-tabla { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem 1.5rem; margin-bottom: .6rem; }
+.resumen-conteo, .leyenda { margin: 0; font-size: .88rem; color: var(--ph-texto-2); }
+.leyenda { display: inline-flex; align-items: center; gap: .45rem; }
+.muestra-minimo { width: .8rem; height: .8rem; border-radius: 3px; background: var(--ph-rojo-suave); box-shadow: inset 0 0 0 1px #f0a9b7; }
+
+.tabla-contenedor {
+  overflow-x: auto; background: var(--ph-superficie);
+  border: 1px solid var(--ph-borde); border-radius: var(--ph-radio);
+}
+.tabla-contenedor:focus-visible { outline-offset: 2px; }
+.tabla { width: 100%; border-collapse: collapse; font-size: .92rem; }
+.tabla th {
+  position: sticky; top: 0; z-index: 1;
+  padding: .7rem .9rem; text-align: left; white-space: nowrap; vertical-align: bottom;
+  font-size: .72rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--ph-texto-3);
+  background: #faf9fc; border-bottom: 1px solid var(--ph-borde);
+}
+.tabla td { padding: .7rem .9rem; border-bottom: 1px solid var(--ph-borde); vertical-align: middle; }
+.tabla tbody tr:last-child td { border-bottom: 0; }
+.tabla tbody tr { transition: background-color var(--ph-rapido) ease; }
+.tabla tbody tr:hover { background: #faf8ff; }
+.tabla .num { text-align: right; white-space: nowrap; width: 1%; }   /* columnas de números: solo lo necesario */
+.tabla .col-producto { min-width: 13rem; }
+.tabla th.col-sede { white-space: normal; min-width: 6.5rem; }
+.texto-tenue { color: var(--ph-texto-3); }
+.celda-codigo { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: .82rem; color: var(--ph-texto-2); white-space: nowrap; }
+.celda-producto { display: block; font-weight: 600; }
+.celda-detalle { display: block; font-size: .8rem; color: var(--ph-texto-3); }
+.celda-total { font-weight: 700; }
+.tabla .col-propia { background: rgba(106, 61, 240, .045); }
+.tabla th.col-propia { color: var(--ph-violeta); }
+.col-propia-etiqueta {
+  display: block; margin-top: .15rem; font-size: .66rem; letter-spacing: .04em; text-transform: none;
+  font-weight: 600; color: var(--ph-violeta);
+}
+.stock { font-weight: 600; }
+.stock-minimo {
+  display: inline-flex; align-items: center; gap: .3rem; padding: .12rem .45rem; border-radius: 6px;
+  background: var(--ph-rojo-suave); color: var(--ph-rojo); box-shadow: inset 0 0 0 1px #f0a9b7;
+}
+.stock-minimo i { font-size: .72rem; }
+
+/* Sin resultados */
+.vacio {
+  display: flex; flex-direction: column; align-items: center; text-align: center;
+  padding: 3rem 1.5rem; background: var(--ph-superficie);
+  border: 1px dashed var(--ph-borde-fuerte); border-radius: var(--ph-radio);
+}
+.vacio-icono { font-size: 2rem; color: var(--ph-texto-3); }
+.vacio-titulo { margin: .6rem 0 0; font-weight: 700; }
+.vacio-texto { margin: .25rem 0 0; color: var(--ph-texto-2); max-width: 46ch; }
+
 /* ----- Aviso (pantallas en construcción) --------------------------------- */
 .aviso {
   display: flex; gap: 1rem; max-width: 640px; margin-bottom: 1.5rem; padding: 1.1rem 1.2rem;
@@ -403,6 +474,9 @@ body {
   .ficha-dato { padding: .75rem 1rem; }
   .ficha-dato:last-child { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--ph-borde); }
   .modulos { columns: 1; }
+  .filtro, .filtro-texto { flex: 1 1 100%; }
+  .filtro-acciones { width: 100%; }
+  .filtro-acciones .btn { flex: 1; }
   .modulo-codigo { display: none; }
   .login { grid-template-columns: 1fr; min-height: auto; }
   .login-marca { padding: 2.25rem 1.5rem 2rem; gap: .9rem; }
