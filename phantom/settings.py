@@ -31,6 +31,12 @@ DEBUG = _variable("DEBUG", "False").lower() in ("true", "1", "si", "sí")
 ALLOWED_HOSTS = [h.strip() for h in _variable("ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if h.strip()]
 CSRF_TRUSTED_ORIGINS = [o.strip() for o in os.environ.get("CSRF_TRUSTED_ORIGINS", "").split(",") if o.strip()]
 
+# Render (despliegue, RNF07) da el nombre público del sitio en esta variable: se acepta solo.
+_HOST_RENDER = os.environ.get("RENDER_EXTERNAL_HOSTNAME")
+if _HOST_RENDER:
+    ALLOWED_HOSTS.append(_HOST_RENDER)
+    CSRF_TRUSTED_ORIGINS.append(f"https://{_HOST_RENDER}")
+
 
 # --- Aplicaciones (las 6 apps propias son los componentes del diagrama 4.1) ---
 INSTALLED_APPS = [
@@ -139,5 +145,11 @@ from django.contrib.messages import constants as mensajes  # noqa: E402
 MESSAGE_TAGS = {mensajes.ERROR: "danger"}
 
 if not DEBUG:
+    # En internet todo va por HTTPS: las cookies de sesión solo viajan cifradas.
     SESSION_COOKIE_SECURE = os.environ.get("SESSION_COOKIE_SECURE", "True") == "True"
     CSRF_COOKIE_SECURE = SESSION_COOKIE_SECURE
+    if _HOST_RENDER:
+        SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")   # Render atiende el HTTPS por delante
+        SECURE_SSL_REDIRECT = True
+        SECURE_HSTS_SECONDS = 3600
+        SECURE_CONTENT_TYPE_NOSNIFF = True
