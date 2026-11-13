@@ -1,0 +1,24 @@
+# Blueprint de Render (E12, RNF07): crea el servicio web gratuito del sistema PHANTOM.
+# La base de datos está en Neon; su dirección (DATABASE_URL) la pega Joel en Render, no va en el código.
+services:
+  - type: web
+    name: phantom-inventario
+    runtime: python
+    plan: free
+    region: ohio
+    buildCommand: ./build.sh
+    startCommand: gunicorn phantom.wsgi:application
+    healthCheckPath: /iniciar-sesion/
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.4
+      - key: SECRET_KEY
+        generateValue: true          # Render la genera; nadie la ve ni la escribe
+      - key: DEBUG
+        value: "False"
+      - key: CARGAR_DATOS_DEMO
+        value: "1"                   # carga sedes, usuarios y productos de prueba (no duplica)
+      - key: WEB_CONCURRENCY
+        value: "2"
+      - key: DATABASE_URL
+        sync: false                  # Render la pide al crear el servicio
