@@ -11,3 +11,11 @@ def opcion_activa(ruta_actual, url_opcion):
     if url_opcion == "/":
         return ruta_actual == "/"
     return ruta_actual.startswith(url_opcion)
+
+
+@register.filter
+def soles(valor):
+    """Dinero con el formato usado en Perú: «S/ 2,499.90» (punto decimal, coma de miles)."""
+    if valor in (None, ""):
+        return ""
+    return f"S/ {valor:,.2f}"

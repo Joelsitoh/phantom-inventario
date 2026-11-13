@@ -484,7 +484,8 @@ body {
 
 /* ----- Pantallas por pasos (ajuste, y luego venta y transferencia) ------- */
 .dos-columnas { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 1.5rem; align-items: start; }
-.columna-principal, .columna-lateral { display: grid; gap: 1.25rem; }
+.columna-principal, .columna-lateral { display: grid; gap: 1.25rem; min-width: 0; }
+.columna-principal > *, .columna-lateral > * { min-width: 0; }   /* las tablas anchas se desplazan dentro de su panel */
 .panel { padding: 1.2rem 1.3rem; background: var(--ph-superficie); border: 1px solid var(--ph-borde); border-radius: var(--ph-radio); }
 .panel-suave { background: #faf9fc; }
 .panel-titulo { display: flex; align-items: center; gap: .55rem; margin: 0 0 1rem; font-size: 1rem; font-weight: 700; }
@@ -562,6 +563,63 @@ fieldset.campo legend { float: none; width: auto; font-size: .9rem; }
 .tipo-entrada { background: var(--ph-verde-suave); color: var(--ph-menta-oscura); }
 .tipo-salida { background: var(--ph-rojo-suave); color: var(--ph-rojo); }
 .cantidad-movimiento { font-weight: 700; }
+
+/* ----- Registrar venta --------------------------------------------------- */
+.columnas-venta { grid-template-columns: minmax(0, 1fr) 340px; }
+.agregar-producto { display: flex; align-items: flex-end; gap: .75rem; }
+.agregar-producto .campo { margin-bottom: 0; }
+.agregar-texto { flex: 1; min-width: 0; }
+.agregar-cantidad { width: 6.5rem; }
+.campo-con-boton { display: flex; gap: .5rem; }
+.campo-con-boton .form-control { flex: 1; min-width: 0; }
+.campo-con-boton .btn { flex: none; padding-inline: .8rem; }
+.tabla-compacta td, .tabla-compacta th { padding: .5rem .75rem; }
+.fila-total th, .fila-total td {
+  padding: .85rem .9rem; border-top: 2px solid var(--ph-borde-fuerte); border-bottom: 0;
+  font-size: 1rem; font-weight: 700; text-align: right; background: #faf9fc;
+}
+.vacio-compacto { padding: 2rem 1rem; }
+.estado-nuevo { background: var(--ph-ambar-suave); color: var(--ph-ambar); }
+.boton-quitar { width: auto; }
+.resumen-venta { position: sticky; top: 1.25rem; }
+.resumen-total { display: flex; flex-direction: column; margin-bottom: 1rem; }
+.resumen-etiqueta { font-size: .72rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ph-texto-3); }
+.resumen-monto {
+  font-family: "Archivo Black", sans-serif; font-size: 2.2rem; line-height: 1.15; color: var(--ph-texto);
+  transition: color var(--ph-medio) ease;
+}
+.resumen-detalle { font-size: .85rem; color: var(--ph-texto-2); }
+.btn-grande { padding-block: .85rem; font-size: 1.02rem; }
+
+/* ----- Comprobante de venta ---------------------------------------------- */
+.acciones-comprobante { display: flex; flex-wrap: wrap; gap: .5rem; }
+.comprobante {
+  max-width: 760px; background: var(--ph-superficie);
+  border: 1px solid var(--ph-borde); border-radius: var(--ph-radio); overflow: hidden;
+}
+.comprobante-cabecera {
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  padding: 1.2rem 1.5rem; background: var(--ph-morado-800); color: #fff;
+}
+.comprobante-numero { display: flex; flex-direction: column; align-items: flex-end; }
+.comprobante-numero span { font-size: .78rem; letter-spacing: .06em; text-transform: uppercase; color: rgba(255, 255, 255, .7); }
+.comprobante-numero strong { font-family: "Archivo Black", sans-serif; font-size: 1.45rem; font-weight: 400; color: var(--ph-menta); }
+.comprobante-datos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .9rem 1.5rem; margin: 0; padding: 1.2rem 1.5rem; border-bottom: 1px solid var(--ph-borde); }
+.comprobante-datos dt { font-size: .72rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--ph-texto-3); }
+.comprobante-datos dd { margin: .15rem 0 0; font-weight: 600; }
+.comprobante-datos dd span { display: block; font-weight: 400; font-size: .85rem; color: var(--ph-texto-2); }
+.comprobante-detalle th:first-child, .comprobante-detalle td:first-child { padding-left: 1.5rem; }
+.comprobante-detalle th:last-child, .comprobante-detalle td:last-child { padding-right: 1.5rem; }
+.comprobante-nota { margin: 0; padding: 1rem 1.5rem; font-size: .8rem; color: var(--ph-texto-3); border-top: 1px solid var(--ph-borde); }
+
+@media print {
+  .lateral, .barra-movil, .no-imprimir, .mensajes, .saltar-contenido { display: none !important; }
+  body { background: #fff; }
+  .area-principal { margin: 0 !important; padding: 0 !important; }
+  .contenido { animation: none; max-width: none; }
+  .comprobante { border: 0; max-width: none; }
+  .comprobante-cabecera { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
 
 /* Sin resultados */
 .vacio {
@@ -642,6 +700,13 @@ fieldset.campo legend { float: none; width: auto; font-size: .9rem; }
   .producto-elegido { flex-direction: column; align-items: flex-start; }
   .stock-actual { align-items: flex-start; text-align: left; }
   .buscador-producto { flex-direction: column; }
+  .agregar-producto { flex-wrap: wrap; }
+  .agregar-texto { flex: 1 1 100%; }
+  .agregar-cantidad { flex: 1; width: auto; }
+  .comprobante-datos { grid-template-columns: 1fr; }
+  .comprobante-cabecera { flex-direction: column; align-items: flex-start; }
+  .comprobante-numero { align-items: flex-start; }
+  .resumen-venta { position: static; }
   .formulario-acciones { width: 100%; }
   .formulario-acciones .btn { flex: 1; }
   .encabezado-con-accion > .btn { width: 100%; }

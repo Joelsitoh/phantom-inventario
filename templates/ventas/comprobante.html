@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% load phantom %}
+{% block titulo %}Comprobante {{ c.numero }}{% endblock %}
+{% block contenido %}
+<header class="encabezado encabezado-con-accion no-imprimir">
+  <div>
+    <h1 class="titulo">Comprobante de venta <span class="etiqueta-codigo">CUS13</span></h1>
+    <p class="texto-apoyo">La venta quedó registrada y el stock de {{ c.sede }} ya se descontó.</p>
+  </div>
+  <div class="acciones-comprobante">
+    <button type="button" class="btn btn-secundario" data-imprimir><i class="bi bi-printer" aria-hidden="true"></i> Imprimir</button>
+    <a href="{% url 'ventas:comprobante_pdf' c.pk %}" class="btn btn-secundario"><i class="bi bi-file-earmark-pdf" aria-hidden="true"></i> Descargar PDF</a>
+    <a href="{% url 'ventas:registrar_venta' %}" class="btn btn-phantom"><i class="bi bi-cart-plus" aria-hidden="true"></i> Nueva venta</a>
+  </div>
+</header>
+
+<article class="comprobante" aria-labelledby="numero-comprobante">
+  <header class="comprobante-cabecera">
+    <div class="comprobante-marca">{% include "marca.html" %}</div>
+    <div class="comprobante-numero">
+      <span>Comprobante de venta</span>
+      <strong id="numero-comprobante">{{ c.numero }}</strong>
+    </div>
+  </header>
+
+  <dl class="comprobante-datos">
+    <div><dt>Fecha</dt><dd>{{ c.fecha|date:"d/m/Y H:i" }}</dd></div>
+    <div><dt>Sede</dt><dd>{{ c.sede.nombre }}<span>{{ c.sede.direccion }}, {{ c.sede.ciudad }}</span></dd></div>
+    <div><dt>Vendedor</dt><dd>{{ c.vendedor.nombre_completo }}</dd></div>
+    <div><dt>Cliente</dt><dd>{{ c.cliente.nombre }}<span>{{ c.cliente.get_tipo_documento_display }} {{ c.cliente.numero_documento }}</span></dd></div>
+  </dl>
+
+  <table class="tabla comprobante-detalle">
+    <thead>
+      <tr><th scope="col">Código</th><th scope="col">Producto</th><th scope="col" class="num">Cant.</th><th scope="col" class="num">Precio unit.</th><th scope="col" class="num">Subtotal</th></tr>
+    </thead>
+    <tbody>
+      {% for d in c.detalles.all %}
+        <tr>
+          <td class="celda-codigo">{{ d.producto.codigo }}</td>
+          <td>{{ d.producto.nombre }}</td>
+          <td class="num">{{ d.cantidad }}</td>
+          <td class="num">{{ d.precio_unitario|soles }}</td>
+          <td class="num">{{ d.subtotal|soles }}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+    <tfoot>
+      <tr class="fila-total"><th scope="row" colspan="4">Total</th><td class="num">{{ c.total|soles }}</td></tr>
+    </tfoot>
+  </table>
+
+  <p class="comprobante-nota">Comprobante interno de venta de Phantom. No es boleta ni factura electrónica (la facturación SUNAT está fuera del alcance del sistema).</p>
+</article>
+{% endblock %}

@@ -1,0 +1,59 @@
+{% load phantom %}
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>{{ c.numero }}</title>
+<style>
+  @page { size: a4 portrait; margin: 1.6cm; }
+  body { font-family: Helvetica, Arial, sans-serif; font-size: 10pt; color: #1b1430; }
+  .cabecera { background-color: #24124a; color: #ffffff; padding: 10pt 14pt; }
+  .marca { font-size: 20pt; font-weight: bold; letter-spacing: 1pt; }
+  .numero { text-align: right; font-size: 9pt; }
+  .numero strong { font-size: 15pt; }
+  .datos td { padding: 3pt 0; vertical-align: top; }
+  .etiqueta { color: #8b84a2; font-size: 8pt; text-transform: uppercase; width: 70pt; }
+  .detalle { width: 100%; margin-top: 12pt; }
+  .detalle th { background-color: #f5f3f9; color: #5f5878; font-size: 8pt; text-transform: uppercase; padding: 5pt; text-align: left; border-bottom: 1pt solid #cfc6e2; }
+  .detalle td { padding: 5pt; border-bottom: 0.5pt solid #e3ddef; }
+  .num { text-align: right; }
+  .total td { font-weight: bold; font-size: 12pt; border-top: 1.5pt solid #24124a; border-bottom: 0; padding-top: 7pt; }
+  .nota { margin-top: 18pt; font-size: 8pt; color: #8b84a2; }
+</style>
+</head>
+<body>
+  <table class="cabecera" width="100%">
+    <tr>
+      <td class="marca">PHANTOM</td>
+      <td class="numero">Comprobante de venta<br><strong>{{ c.numero }}</strong></td>
+    </tr>
+  </table>
+
+  <table class="datos" width="100%" style="margin-top: 12pt;">
+    <tr><td class="etiqueta">Fecha</td><td>{{ c.fecha|date:"d/m/Y H:i" }}</td></tr>
+    <tr><td class="etiqueta">Sede</td><td>{{ c.sede.nombre }} ({{ c.sede.direccion }}, {{ c.sede.ciudad }})</td></tr>
+    <tr><td class="etiqueta">Vendedor</td><td>{{ c.vendedor.nombre_completo }}</td></tr>
+    <tr><td class="etiqueta">Cliente</td><td>{{ c.cliente.nombre }} ({{ c.cliente.get_tipo_documento_display }} {{ c.cliente.numero_documento }})</td></tr>
+  </table>
+
+  <table class="detalle">
+    <thead>
+      <tr><th width="18%">Código</th><th width="42%">Producto</th><th class="num" width="8%">Cant.</th><th class="num" width="16%">Precio unit.</th><th class="num" width="16%">Subtotal</th></tr>
+    </thead>
+    <tbody>
+      {% for d in c.detalles.all %}
+        <tr>
+          <td>{{ d.producto.codigo }}</td>
+          <td>{{ d.producto.nombre }}</td>
+          <td class="num">{{ d.cantidad }}</td>
+          <td class="num">{{ d.precio_unitario|soles }}</td>
+          <td class="num">{{ d.subtotal|soles }}</td>
+        </tr>
+      {% endfor %}
+      <tr class="total"><td colspan="4" class="num">Total</td><td class="num">{{ c.total|soles }}</td></tr>
+    </tbody>
+  </table>
+
+  <p class="nota">Comprobante interno de venta de Phantom. No es boleta ni factura electrónica (la facturación SUNAT está fuera del alcance del sistema).</p>
+</body>
+</html>

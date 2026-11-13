@@ -5,6 +5,7 @@ from django.views.decorators.http import require_POST
 
 from core.mantenimiento import Columna, Mantenimiento, vista_cambiar_estado, vista_formulario, vista_lista
 from core.permisos import ADMIN, rol_requerido
+from core.templatetags.phantom import soles
 
 from . import services
 from .forms import FormularioCategoria, FormularioModificarProducto, FormularioProducto
@@ -39,7 +40,7 @@ PRODUCTOS = Mantenimiento(
               Columna("Categoría", lambda p: p.categoria),
               Columna("Plataforma", lambda p: p.get_plataforma_display()),
               Columna("Marca", lambda p: p.marca),
-              Columna("Precio", lambda p: f"S/ {p.precio_venta:,.2f}", "num")],
+              Columna("Precio", lambda p: soles(p.precio_venta), "num")],
     listar=services.listar_productos, registrar=services.registrar_producto,
     modificar=services.modificar_producto, cambiar_estado=services.cambiar_estado_producto,
     texto_busqueda="Código, nombre, marca o categoría",

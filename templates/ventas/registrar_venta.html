@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+{% load phantom %}
+{% block titulo %}Registrar venta{% endblock %}
+{% block contenido %}
+<header class="encabezado">
+  <h1 class="titulo">Registrar venta <span class="etiqueta-codigo">CUS12</span></h1>
+</header>
+
+<dl class="ficha">
+  <div class="ficha-dato"><dt>Sede</dt><dd>{{ sede }}</dd></div>
+  <div class="ficha-dato"><dt>Vendedor</dt><dd>{{ user.nombre_completo }}</dd></div>
+  <div class="ficha-dato"><dt>Fecha</dt><dd>{{ fecha|date:"d/m/Y" }}</dd></div>
+</dl>
+
+{% if error_venta %}
+  <div class="alerta alerta-danger" role="alert"><i class="bi bi-x-octagon-fill" aria-hidden="true"></i><span class="alerta-texto">{{ error_venta }}</span></div>
+{% endif %}
+
+<div class="dos-columnas columnas-venta">
+  <div class="columna-principal">
+    {# Producto: Agregar (c_VerificarStock) #}
+    <section class="panel" aria-labelledby="titulo-producto">
+      <h2 id="titulo-producto" class="panel-titulo"><span class="paso-numero">1</span> Producto</h2>
+      <form method="post" action="{% url 'ventas:venta_agregar' %}" class="agregar-producto" novalidate>
+        {% csrf_token %}
+        <div class="campo agregar-texto">
+          <label for="{{ form_producto.texto.id_for_label }}" class="form-label">{{ form_producto.texto.label }}</label>
+          <div class="campo-con-icono"><i class="bi bi-upc-scan" aria-hidden="true"></i>{{ form_producto.texto }}</div>
+        </div>
+        <div class="campo agregar-cantidad">
+          <label for="{{ form_producto.cantidad.id_for_label }}" class="form-label">{{ form_producto.cantidad.label }}</label>
+          {{ form_producto.cantidad }}
+        </div>
+        <button type="submit" class="btn btn-phantom agregar-boton"><i class="bi bi-plus-lg" aria-hidden="true"></i> Agregar</button>
+      </form>
+      {% for campo in form_producto %}{% for e in campo.errors %}
+        <p class="mensaje-en-linea mensaje-error"><i class="bi bi-exclamation-circle" aria-hidden="true"></i> {{ e }}</p>
+      {% endfor %}{% endfor %}
+      {% for e in form_producto.non_field_errors %}<p class="mensaje-en-linea mensaje-error">{{ e }}</p>{% endfor %}
+
+      {% if coincidencias %}
+        <p class="mensaje-en-linea">Hay {{ coincidencias|length }} productos que coinciden. Agrega el que corresponde:</p>
+        <div class="tabla-contenedor mt-2">
+          <table class="tabla tabla-compacta">
+            <thead><tr><th scope="col">Código</th><th scope="col">Producto</th><th scope="col" class="num">Precio</th><th scope="col" class="num">Stock</th><th scope="col" class="col-acciones"><span class="visually-hidden">Agregar</span></th></tr></thead>
+            <tbody>
+              {% for c in coincidencias %}
+                <tr>
+                  <td class="celda-codigo">{{ c.producto.codigo }}</td>
+                  <td><span class="celda-producto">{{ c.producto.nombre }}</span><span class="celda-detalle">{{ c.producto.get_plataforma_display }}</span></td>
+                  <td class="num">{{ c.producto.precio_venta|soles }}</td>
+                  <td class="num{% if c.stock == 0 %} negativo{% endif %}">{{ c.stock }}</td>
+                  <td class="col-acciones">
+                    <form method="post" action="{% url 'ventas:venta_agregar' %}">
+                      {% csrf_token %}
+                      <input type="hidden" name="producto_id" value="{{ c.producto.pk }}">
+                      <input type="hidden" name="texto" value="{{ form_producto.texto.value }}">
+                      <input type="hidden" name="cantidad" value="{{ form_producto.cantidad.value|default:1 }}">
+                      <button type="submit" class="btn btn-sm btn-secundario"{% if c.stock == 0 %} disabled{% endif %}><i class="bi bi-plus-lg" aria-hidden="true"></i> Agregar</button>
+                    </form>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% endif %}
+    </section>
+
+    {# Detalle: Quitar, total (c_CalcularTotal) #}
+    <section class="panel" aria-labelledby="titulo-detalle">
+      <h2 id="titulo-detalle" class="panel-titulo"><span class="paso-numero">2</span> Detalle de la venta</h2>
+      {% if detalle %}
+        <div class="tabla-contenedor">
+          <table class="tabla">
+            <thead>
+              <tr>
+                <th scope="col">Producto</th>
+                <th scope="col" class="num">Precio unit.</th><th scope="col" class="num">Cant.</th>
+                <th scope="col" class="num">Subtotal</th><th scope="col" class="col-acciones"><span class="visually-hidden">Quitar</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for linea in detalle %}
+                <tr>
+                  <td><span class="celda-producto">{{ linea.producto.nombre }}</span><span class="celda-detalle"><span class="celda-codigo">{{ linea.producto.codigo }}</span> {{ linea.producto.get_plataforma_display }}</span></td>
+                  <td class="num">{{ linea.precio_unitario|soles }}</td>
+                  <td class="num">{{ linea.cantidad }}</td>
+                  <td class="num celda-total">{{ linea.subtotal|soles }}</td>
+                  <td class="col-acciones">
+                    <form method="post" action="{% url 'ventas:venta_quitar' linea.producto.pk %}">
+                      {% csrf_token %}
+                      <button type="submit" class="btn btn-sm btn-desactivar boton-quitar" aria-label="Quitar {{ linea.producto.nombre }}" title="Quitar"><i class="bi bi-x-lg" aria-hidden="true"></i><span class="accion-texto">Quitar</span></button>
+                    </form>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+            <tfoot>
+              <tr class="fila-total"><th scope="row" colspan="3">Total</th><td class="num">{{ total|soles }}</td><td></td></tr>
+            </tfoot>
+          </table>
+        </div>
+      {% else %}
+        <div class="vacio vacio-compacto">
+          <i class="bi bi-cart vacio-icono" aria-hidden="true"></i>
+          <p class="vacio-titulo">La venta está vacía</p>
+          <p class="vacio-texto">Agrega productos con su código de barras o parte del nombre.</p>
+        </div>
+      {% endif %}
+    </section>
+  </div>
+
+  {# Cliente y confirmación #}
+  <aside class="columna-lateral">
+    <section class="panel" aria-labelledby="titulo-cliente">
+      <h2 id="titulo-cliente" class="panel-titulo"><span class="paso-numero">3</span> Cliente</h2>
+      <form method="post" action="{% url 'ventas:venta_confirmar' %}" id="form-venta" novalidate data-envio-con-carga>
+        {% csrf_token %}
+        <div class="campo">
+          <label for="{{ form_cliente.tipo_documento.id_for_label }}" class="form-label requerido">{{ form_cliente.tipo_documento.label }}</label>
+          {{ form_cliente.tipo_documento }}
+        </div>
+        <div class="campo">
+          <label for="{{ form_cliente.numero_documento.id_for_label }}" class="form-label requerido">{{ form_cliente.numero_documento.label }}</label>
+          <div class="campo-con-boton">
+            {{ form_cliente.numero_documento }}
+            <button type="submit" class="btn btn-secundario" formaction="{% url 'ventas:venta_cliente' %}" formnovalidate><i class="bi bi-person-search" aria-hidden="true"></i> Buscar cliente</button>
+          </div>
+          {% for e in form_cliente.numero_documento.errors %}<p class="campo-error"><i class="bi bi-exclamation-circle" aria-hidden="true"></i> {{ e }}</p>{% endfor %}
+          {% for e in form_cliente.tipo_documento.errors %}<p class="campo-error">{{ e }}</p>{% endfor %}
+        </div>
+        <div class="campo">
+          <label for="{{ form_cliente.nombre.id_for_label }}" class="form-label">{{ form_cliente.nombre.label }}</label>
+          {{ form_cliente.nombre }}
+          {% if cliente.numero %}
+            <p class="campo-ayuda">{% if cliente.existe %}<span class="estado estado-activo">Cliente registrado</span>{% else %}<span class="estado estado-nuevo">Cliente nuevo: escribe su nombre</span>{% endif %}</p>
+          {% endif %}
+          {% for e in form_cliente.nombre.errors %}<p class="campo-error"><i class="bi bi-exclamation-circle" aria-hidden="true"></i> {{ e }}</p>{% endfor %}
+        </div>
+      </form>
+    </section>
+
+    <section class="panel resumen-venta" aria-label="Resumen de la venta">
+      <div class="resumen-total">
+        <span class="resumen-etiqueta">Total a cobrar</span>
+        <span class="resumen-monto">{{ total|soles }}</span>
+        <span class="resumen-detalle">{{ detalle|length }} producto{{ detalle|length|pluralize }}, {{ unidades }} unidad{{ unidades|pluralize:"es" }}</span>
+      </div>
+      <button type="submit" form="form-venta" class="btn btn-phantom btn-bloque btn-grande" data-texto-carga="Registrando"{% if not detalle %} disabled{% endif %}>
+        <span class="btn-spinner" aria-hidden="true"></span>
+        <span class="btn-texto">Confirmar venta</span>
+      </button>
+      <form method="post" action="{% url 'ventas:venta_cancelar' %}" class="mt-2">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-secundario btn-bloque">Cancelar venta</button>
+      </form>
+    </section>
+  </aside>
+</div>
+{% endblock %}
