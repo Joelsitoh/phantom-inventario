@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+{% load phantom %}
+{% block titulo %}Generar orden de compra{% endblock %}
+{% block contenido %}
+<header class="encabezado">
+  <a href="{% url 'compras:ordenes' %}" class="enlace-volver"><i class="bi bi-arrow-left" aria-hidden="true"></i> Órdenes de compra</a>
+  <h1 class="titulo">Generar orden de compra <span class="etiqueta-codigo">CUS16</span></h1>
+</header>
+
+{% if error %}
+  <div class="alerta alerta-danger" role="alert"><i class="bi bi-x-octagon-fill" aria-hidden="true"></i><span class="alerta-texto">{{ error }}</span></div>
+{% endif %}
+
+{# 1. Proveedor y sede de destino → «Ver solicitudes» #}
+<section class="panel" aria-labelledby="titulo-encabezado">
+  <h2 id="titulo-encabezado" class="panel-titulo"><span class="paso-numero">1</span> Proveedor y sede de destino</h2>
+  <form method="post" action="{% url 'compras:orden_elegir' %}" class="fila-campos" novalidate>
+    {% csrf_token %}
+    <div class="campo">
+      <label for="{{ encabezado.proveedor.id_for_label }}" class="form-label requerido">{{ encabezado.proveedor.label }}</label>
+      {{ encabezado.proveedor }}
+      {% for e in encabezado.proveedor.errors %}<p class="campo-error"><i class="bi bi-exclamation-circle" aria-hidden="true"></i> {{ e }}</p>{% endfor %}
+    </div>
+    <div class="campo">
+      <label for="{{ encabezado.sede.id_for_label }}" class="form-label requerido">{{ encabezado.sede.label }}</label>
+      {{ encabezado.sede }}
+      {% for e in encabezado.sede.errors %}<p class="campo-error"><i class="bi bi-exclamation-circle" aria-hidden="true"></i> {{ e }}</p>{% endfor %}
+    </div>
+    <div class="campo campo-boton">
+      <button type="submit" class="btn btn-secundario"><i class="bi bi-list-check" aria-hidden="true"></i> Ver solicitudes</button>
+    </div>
+  </form>
+</section>
+
+{% if sede %}
+  {# 2. Solicitudes pendientes de la sede → «Agregar seleccionadas» #}
+  <section class="panel" aria-labelledby="titulo-solicitudes">
+    <h2 id="titulo-solicitudes" class="panel-titulo"><span class="paso-numero">2</span> Solicitudes pendientes de {{ sede }}</h2>
+    {% if solicitudes %}
+      <form method="post" action="{% url 'compras:orden_agregar_solicitudes' %}">
+        {% csrf_token %}
+        <div class="tabla-contenedor">
+          <table class="tabla tabla-compacta">
+            <thead><tr><th scope="col" class="col-check"><span class="visually-hidden">Elegir</span></th><th scope="col">Número</th><th scope="col">Fecha</th><th scope="col" class="col-producto">Producto</th><th scope="col" class="num">Cantidad</th><th scope="col">Pidió</th></tr></thead>
+            <tbody>
+              {% for s in solicitudes %}
+                <tr{% if s.pk in en_orden %} class="fila-inactiva"{% endif %}>
+                  <td class="col-check">
+                    {% if s.pk in en_orden %}<span class="estado estado-activo">En la orden</span>
+                    {% else %}<input type="checkbox" class="form-check-input" name="solicitudes" value="{{ s.pk }}" id="sol-{{ s.pk }}" aria-label="Elegir {{ s.numero }}">{% endif %}
+                  </td>
+                  <td class="celda-codigo"><label for="sol-{{ s.pk }}">{{ s.numero }}</label></td>
+                  <td class="sin-salto">{{ s.fecha|date:"d/m/Y" }}</td>
+                  <td class="col-producto"><span class="celda-producto">{{ s.producto.nombre }}</span><span class="celda-detalle celda-codigo">{{ s.producto.codigo }}</span></td>
+                  <td class="num">{{ s.cantidad_solicitada }}</td>
+                  <td class="sin-salto texto-tenue">{{ s.solicitante.nombre_completo }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <div class="acciones-formulario"><button type="submit" class="btn btn-secundario"><i class="bi bi-plus-lg" aria-hidden="true"></i> Agregar seleccionadas</button></div>
+      </form>
+    {% else %}
+      <p class="mensaje-en-linea mt-0"><i class="bi bi-info-circle" aria-hidden="true"></i> No hay solicitudes pendientes en {{ sede }}. Puedes agregar productos directamente.</p>
+    {% endif %}
+  </section>
+
+  {# 3. Agregar producto directo #}
+  <section class="panel" aria-labelledby="titulo-directo">
+    <h2 id="titulo-directo" class="panel-titulo"><span class="paso-numero">3</span> Agregar producto directo</h2>
+    <form method="post" action="{% url 'compras:orden_agregar_producto' %}" class="fila-campos fila-producto-orden" novalidate>
+      {% csrf_token %}
+      <div class="campo campo-crece">
+        <label for="{{ form_producto.texto.id_for_label }}" class="form-label">{{ form_producto.texto.label }}</label>
+        <div class="campo-con-icono"><i class="bi bi-upc-scan" aria-hidden="true"></i>{{ form_producto.texto }}</div>
+      </div>
+      <div class="campo campo-corto">
+        <label for="{{ form_producto.cantidad.id_for_label }}" class="form-label">{{ form_producto.cantidad.label }}</label>
+        {{ form_producto.cantidad }}
+      </div>
+      <div class="campo campo-medio">
+        <label for="{{ form_producto.costo.id_for_label }}" class="form-label">{{ form_producto.costo.label }}</label>
+        {{ form_producto.costo }}
+      </div>
+      <div class="campo campo-boton"><button type="submit" class="btn btn-secundario"><i class="bi bi-plus-lg" aria-hidden="true"></i> Agregar</button></div>
+    </form>
+    <p class="campo-ayuda">{{ form_producto.costo.help_text }}</p>
+    {% for campo in form_producto %}{% for e in campo.errors %}<p class="mensaje-en-linea mensaje-error"><i class="bi bi-exclamation-circle" aria-hidden="true"></i> {{ e }}</p>{% endfor %}{% endfor %}
+    {% if coincidencias %}
+      <p class="mensaje-en-linea">Hay {{ coincidencias|length }} productos que coinciden. Agrega el que corresponde:</p>
+      <ul class="lista-elegir">
+        {% for p in coincidencias %}
+          <li>
+            <form method="post" action="{% url 'compras:orden_agregar_producto' %}" class="elegir-opcion">
+              {% csrf_token %}
+              <input type="hidden" name="producto_id" value="{{ p.pk }}">
+              <input type="hidden" name="texto" value="{{ form_producto.texto.value }}">
+              <input type="hidden" name="cantidad" value="{{ form_producto.cantidad.value }}">
+              <input type="hidden" name="costo" value="{{ form_producto.costo.value|default:'' }}">
+              <span class="celda-codigo">{{ p.codigo }}</span><span class="elegir-nombre">{{ p.nombre }}</span>
+              <span class="texto-tenue">costo {{ p.costo|soles }}</span>
+              <button type="submit" class="btn btn-sm btn-secundario ms-auto"><i class="bi bi-plus-lg" aria-hidden="true"></i> Agregar</button>
+            </form>
+          </li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+  </section>
+{% endif %}
+
+{# 4. Detalle de la orden → «Generar orden» / «Cancelar» #}
+<section class="panel" aria-labelledby="titulo-detalle-orden">
+  <h2 id="titulo-detalle-orden" class="panel-titulo"><span class="paso-numero">{% if sede %}4{% else %}2{% endif %}</span> Detalle de la orden</h2>
+  <form method="post" action="{% url 'compras:orden_generar' %}" id="form-orden" novalidate data-envio-con-carga>
+    {% csrf_token %}
+    {% if detalle %}
+      <div class="tabla-contenedor">
+        <table class="tabla">
+          <thead><tr><th scope="col" class="col-producto">Producto</th><th scope="col" class="num">Cantidad</th><th scope="col" class="num">Costo unit. (S/)</th><th scope="col" class="num">Subtotal</th><th scope="col" class="col-acciones"><span class="visually-hidden">Quitar</span></th></tr></thead>
+          <tbody>
+            {% for l in detalle %}
+              <tr>
+                <td class="col-producto">
+                  <span class="celda-producto">{{ l.producto.nombre }}</span>
+                  <span class="celda-detalle"><span class="celda-codigo">{{ l.producto.codigo }}</span>{% if l.solicitudes %} <span class="estado estado-nuevo">de solicitud</span>{% endif %}</span>
+                </td>
+                <td class="num"><label class="visually-hidden" for="cantidad_{{ l.producto.pk }}">Cantidad de {{ l.producto.nombre }}</label><input type="number" min="1" step="1" class="form-control input-tabla" id="cantidad_{{ l.producto.pk }}" name="cantidad_{{ l.producto.pk }}" value="{{ l.cantidad }}"></td>
+                <td class="num"><label class="visually-hidden" for="costo_{{ l.producto.pk }}">Costo de {{ l.producto.nombre }}</label><input type="number" min="0.01" step="0.01" class="form-control input-tabla input-costo" id="costo_{{ l.producto.pk }}" name="costo_{{ l.producto.pk }}" value="{{ l.costo_unitario|stringformat:'.2f' }}"></td>
+                <td class="num celda-total">{{ l.subtotal|soles }}</td>
+                <td class="col-acciones"><button type="submit" formaction="{% url 'compras:orden_quitar' l.producto.pk %}" formnovalidate class="btn btn-sm btn-desactivar" aria-label="Quitar {{ l.producto.nombre }}" title="Quitar"><i class="bi bi-x-lg" aria-hidden="true"></i><span class="accion-texto">Quitar</span></button></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+          <tfoot><tr class="fila-total"><th scope="row" colspan="3">Total</th><td class="num">{{ total|soles }}</td><td></td></tr></tfoot>
+        </table>
+      </div>
+    {% else %}
+      <div class="vacio vacio-compacto"><i class="bi bi-receipt vacio-icono" aria-hidden="true"></i><p class="vacio-titulo">La orden no tiene productos</p><p class="vacio-texto">{% if sede %}Agrega solicitudes pendientes o productos directo.{% else %}Primero elige el proveedor y la sede de destino.{% endif %}</p></div>
+    {% endif %}
+
+    <div class="pie-orden">
+      <p class="pie-orden-resumen">
+        {% if proveedor %}<span><strong>{{ proveedor.razon_social }}</strong></span>{% endif %}
+        {% if sede %}<span>Destino: {{ sede }}</span>{% endif %}
+      </p>
+      <div class="formulario-acciones">
+        <button type="submit" formaction="{% url 'compras:orden_cancelar' %}" formnovalidate class="btn btn-secundario">Cancelar</button>
+        {% if detalle %}<button type="submit" formaction="{% url 'compras:orden_actualizar' %}" class="btn btn-secundario"><i class="bi bi-arrow-repeat" aria-hidden="true"></i> Actualizar totales</button>{% endif %}
+        <button type="submit" class="btn btn-phantom" data-texto-carga="Generando"{% if not detalle or not sede %} disabled{% endif %}><span class="btn-spinner" aria-hidden="true"></span><span class="btn-texto">Generar orden</span></button>
+      </div>
+    </div>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block titulo %}Solicitudes de reposición{% endblock %}
+{% block contenido %}
+<header class="encabezado">
+  <h1 class="titulo">Solicitudes de reposición <span class="etiqueta-codigo">CUS15</span></h1>
+  <p class="texto-apoyo">Pide al Encargado de Compras que reponga un producto en {{ sede }}. La solicitud queda «Pendiente» hasta que se incluya en una orden de compra.</p>
+</header>
+
+<div class="dos-columnas">
+  <div class="columna-principal">
+    <section class="panel" aria-labelledby="titulo-nueva">
+      <h2 id="titulo-nueva" class="panel-titulo"><span class="paso-numero">1</span> Producto</h2>
+      <form method="get" class="buscador-producto" role="search">
+        <label for="{{ busqueda.texto.id_for_label }}" class="visually-hidden">{{ busqueda.texto.label }}</label>
+        <div class="campo-con-icono"><i class="bi bi-upc-scan" aria-hidden="true"></i>{{ busqueda.texto }}</div>
+        <button type="submit" class="btn btn-secundario"><i class="bi bi-search" aria-hidden="true"></i> Buscar</button>
+      </form>
+      {% if no_encontrado %}<p class="mensaje-en-linea mensaje-error"><i class="bi bi-x-circle" aria-hidden="true"></i> Producto no encontrado.</p>{% endif %}
+      {% if coincidencias %}
+        <p class="mensaje-en-linea">Hay {{ coincidencias|length }} productos que coinciden. Elige uno:</p>
+        <ul class="lista-elegir">
+          {% for p in coincidencias %}
+            <li><a href="?producto={{ p.pk }}" class="elegir-opcion"><span class="celda-codigo">{{ p.codigo }}</span><span class="elegir-nombre">{{ p.nombre }}</span><i class="bi bi-chevron-right" aria-hidden="true"></i></a></li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+      {% if producto %}
+        <div class="producto-elegido">
+          <div>
+            <p class="producto-nombre">{{ producto.nombre }}</p>
+            <p class="producto-detalle"><span class="celda-codigo">{{ producto.codigo }}</span> {{ producto.categoria }}</p>
+          </div>
+          <div class="stock-actual{% if stock_actual <= producto.stock_minimo %} en-minimo{% endif %}">
+            <span class="stock-actual-etiqueta">Stock en tu sede</span>
+            <span class="stock-actual-numero">{{ stock_actual }}</span>
+            <span class="stock-actual-minimo">mínimo {{ producto.stock_minimo }}</span>
+          </div>
+        </div>
+      {% endif %}
+    </section>
+
+    {% if producto %}
+      <section class="panel" aria-labelledby="titulo-cantidad">
+        <h2 id="titulo-cantidad" class="panel-titulo"><span class="paso-numero">2</span> Cantidad</h2>
+        {% if pendiente %}
+          <p class="mensaje-en-linea mt-0"><span class="estado estado-nuevo">Ya solicitado</span> Este producto ya tiene la solicitud {{ pendiente.numero }} pendiente.</p>
+        {% endif %}
+        <form method="post" novalidate data-envio-con-carga>
+          {% csrf_token %}
+          <input type="hidden" name="producto" value="{{ producto.pk }}">
+          {% for e in formulario.non_field_errors %}<div class="alerta alerta-danger" role="alert"><i class="bi bi-x-octagon-fill" aria-hidden="true"></i><span class="alerta-texto">{{ e }}</span></div>{% endfor %}
+          <div class="formulario-rejilla">
+            <div class="campo">
+              <label for="{{ formulario.cantidad.id_for_label }}" class="form-label requerido">{{ formulario.cantidad.label }}</label>
+              {{ formulario.cantidad }}
+              {% for e in formulario.cantidad.errors %}<p class="campo-error"><i class="bi bi-exclamation-circle" aria-hidden="true"></i> {{ e }}</p>{% endfor %}
+            </div>
+          </div>
+          <div class="acciones-formulario">
+            <a href="{% url 'compras:solicitudes' %}" class="btn btn-secundario">Cancelar</a>
+            <button type="submit" class="btn btn-phantom" data-texto-carga="Registrando"><span class="btn-spinner" aria-hidden="true"></span><span class="btn-texto">Registrar solicitud</span></button>
+          </div>
+        </form>
+      </section>
+    {% endif %}
+  </div>
+
+  <aside class="columna-lateral">
+    <section class="panel panel-suave">
+      <h2 class="panel-titulo">Cómo funciona</h2>
+      <dl class="guia">
+        <div><dt>Pendiente</dt><dd>Compras la ve al generar una orden para tu sede.</dd></div>
+        <div><dt>Atendida</dt><dd>Ya va en una orden de compra. Cuando llegue la mercadería, regístrala en «Recepción de mercadería».</dd></div>
+        <div><dt>Una por producto</dt><dd>Mientras un producto tenga una solicitud pendiente, no se puede pedir otra igual.</dd></div>
+      </dl>
+    </section>
+  </aside>
+</div>
+
+<section class="seccion-lista" aria-labelledby="titulo-lista">
+  <div class="encabezado-con-accion">
+    <h2 id="titulo-lista" class="subtitulo">Solicitudes de {{ sede }}</h2>
+    <form method="get" class="filtro-en-linea">
+      <label for="estado" class="visually-hidden">Estado</label>
+      <select id="estado" name="estado" class="form-select" data-enviar-al-cambiar>
+        <option value="">Todas</option>
+        {% for valor, nombre in estados %}<option value="{{ valor }}"{% if valor == estado %} selected{% endif %}>{{ nombre }}</option>{% endfor %}
+      </select>
+      <noscript><button type="submit" class="btn btn-sm btn-secundario">Filtrar</button></noscript>
+    </form>
+  </div>
+  {% if lista %}
+    <div class="tabla-contenedor" tabindex="0" aria-label="Solicitudes de reposición">
+      <table class="tabla">
+        <thead><tr><th scope="col">Número</th><th scope="col">Fecha</th><th scope="col" class="col-producto">Producto</th><th scope="col" class="num">Cantidad</th><th scope="col">Estado</th><th scope="col">Orden de compra</th></tr></thead>
+        <tbody>
+          {% for s in lista %}
+            <tr>
+              <td class="celda-codigo">{{ s.numero }}</td>
+              <td class="celda-fecha">{{ s.fecha|date:"d/m/Y" }}<span>{{ s.solicitante.nombre_completo }}</span></td>
+              <td class="col-producto"><span class="celda-producto">{{ s.producto.nombre }}</span><span class="celda-detalle celda-codigo">{{ s.producto.codigo }}</span></td>
+              <td class="num">{{ s.cantidad_solicitada }}</td>
+              <td>{% if s.estado == "PENDIENTE" %}<span class="estado estado-nuevo">Pendiente</span>{% else %}<span class="estado estado-activo">Atendida</span>{% endif %}</td>
+              <td class="celda-codigo">{{ s.orden_compra.numero|default:"" }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if lista.has_other_pages %}
+      <nav class="paginacion" aria-label="Páginas">
+        {% if lista.has_previous %}<a class="btn btn-sm btn-secundario" href="?estado={{ estado }}&pagina={{ lista.previous_page_number }}">Anterior</a>{% endif %}
+        <span class="paginacion-texto">Página {{ lista.number }} de {{ lista.paginator.num_pages }}</span>
+        {% if lista.has_next %}<a class="btn btn-sm btn-secundario" href="?estado={{ estado }}&pagina={{ lista.next_page_number }}">Siguiente</a>{% endif %}
+      </nav>
+    {% endif %}
+  {% else %}
+    <div class="vacio vacio-compacto"><i class="bi bi-clipboard vacio-icono" aria-hidden="true"></i><p class="vacio-titulo">No hay solicitudes{% if estado %} con ese estado{% endif %}</p></div>
+  {% endif %}
+</section>
+{% endblock %}

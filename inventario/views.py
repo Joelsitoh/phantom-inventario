@@ -26,8 +26,18 @@ def consultar_stock(request):
 
 
 @rol_requerido(ALMACENERO, COMPRAS)
-def alertas(request):  # CUS14 – se construye en E7
-    return pagina_en_construccion(request, "Alertas de stock mínimo", "CUS14", "E7")
+def alertas(request):
+    """CUS14 Consultar alertas de stock mínimo. Almacenero: su sede; Compras: todas o una."""
+    from core.models import Sede
+
+    sedes = Sede.objects.filter(activo=True) if request.user.ve_todas_las_sedes else []
+    sede = None
+    if request.user.ve_todas_las_sedes and request.GET.get("sede", "").isdigit():
+        sede = Sede.objects.filter(pk=int(request.GET["sede"])).first()
+    return render(request, "inventario/alertas.html", {
+        "alertas": services.alertas_stock_minimo(request.user, sede), "sedes": sedes, "sede_elegida": sede,
+        "es_almacenero": request.user.rol == ALMACENERO,
+    })
 
 
 @rol_requerido(ALMACENERO)

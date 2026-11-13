@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% load phantom %}
+{% block titulo %}Orden {{ o.numero }}{% endblock %}
+{% block contenido %}
+<header class="encabezado encabezado-con-accion no-imprimir">
+  <div>
+    <a href="{% url 'compras:ordenes' %}" class="enlace-volver"><i class="bi bi-arrow-left" aria-hidden="true"></i> Órdenes de compra</a>
+    <h1 class="titulo">Orden de compra {{ o.numero }}</h1>
+  </div>
+  <div class="acciones-comprobante">
+    <button type="button" class="btn btn-secundario" data-imprimir><i class="bi bi-printer" aria-hidden="true"></i> Imprimir</button>
+    <a href="{% url 'compras:orden_pdf' o.pk %}" class="btn btn-secundario"><i class="bi bi-file-earmark-pdf" aria-hidden="true"></i> Descargar PDF</a>
+    {% if anulable %}<a href="{% url 'compras:orden_anular' o.pk %}" class="btn btn-desactivar"><i class="bi bi-x-circle" aria-hidden="true"></i> Anular</a>{% endif %}
+    <a href="{% url 'compras:orden_nueva' %}" class="btn btn-phantom"><i class="bi bi-plus-lg" aria-hidden="true"></i> Nueva orden</a>
+  </div>
+</header>
+
+<article class="comprobante" aria-labelledby="numero-orden">
+  <header class="comprobante-cabecera">
+    <div class="comprobante-marca">{% include "marca.html" %}</div>
+    <div class="comprobante-numero"><span>Orden de compra</span><strong id="numero-orden">{{ o.numero }}</strong></div>
+  </header>
+  <dl class="comprobante-datos">
+    <div><dt>Fecha</dt><dd>{{ o.fecha|date:"d/m/Y H:i" }}</dd></div>
+    <div><dt>Estado</dt><dd>{% include "compras/estado_orden.html" with estado=o.estado texto=o.get_estado_display %}</dd></div>
+    <div><dt>Proveedor</dt><dd>{{ o.proveedor.razon_social }}<span>RUC {{ o.proveedor.ruc }}{% if o.proveedor.contacto %}, contacto {{ o.proveedor.contacto }}{% endif %}</span></dd></div>
+    <div><dt>Entregar en</dt><dd>{{ o.sede_destino.nombre }}<span>{{ o.sede_destino.direccion }}, {{ o.sede_destino.ciudad }}</span></dd></div>
+    <div><dt>Emitida por</dt><dd>{{ o.encargado.nombre_completo }}</dd></div>
+    <div><dt>Solicitudes atendidas</dt><dd>{% for s in o.solicitudes.all %}<span class="celda-codigo">{{ s.numero }}</span>{% if not forloop.last %}, {% endif %}{% empty %}Ninguna{% endfor %}</dd></div>
+  </dl>
+  <table class="tabla comprobante-detalle">
+    <thead><tr><th scope="col">Código</th><th scope="col">Producto</th><th scope="col" class="num">Cant.</th><th scope="col" class="num">Recibido</th><th scope="col" class="num">Costo unit.</th><th scope="col" class="num">Subtotal</th></tr></thead>
+    <tbody>
+      {% for d in o.detalles.all %}
+        <tr>
+          <td class="celda-codigo">{{ d.producto.codigo }}</td>
+          <td>{{ d.producto.nombre }}</td>
+          <td class="num">{{ d.cantidad }}</td>
+          <td class="num texto-tenue">{{ d.cantidad_recibida }}</td>
+          <td class="num">{{ d.costo_unitario|soles }}</td>
+          <td class="num">{{ d.subtotal|soles }}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+    <tfoot><tr class="fila-total"><th scope="row" colspan="5">Total</th><td class="num">{{ o.total|soles }}</td></tr></tfoot>
+  </table>
+  <p class="comprobante-nota">Montos sin IGV. La mercadería se registra al llegar a la sede con «Recepción de mercadería» (CUS19).</p>
+</article>
+{% endblock %}

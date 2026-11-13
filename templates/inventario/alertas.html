@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block titulo %}Alertas de stock mínimo{% endblock %}
+{% block contenido %}
+<header class="encabezado encabezado-con-accion">
+  <div>
+    <h1 class="titulo">Alertas de stock mínimo <span class="etiqueta-codigo">CUS14</span></h1>
+    <p class="texto-apoyo">Productos cuyo stock llegó a su mínimo o está por debajo{% if es_almacenero %} en {{ user.sede }}{% endif %}.</p>
+  </div>
+  {% if not es_almacenero %}
+    <a href="{% url 'compras:orden_nueva' %}" class="btn btn-phantom"><i class="bi bi-receipt" aria-hidden="true"></i> Generar orden de compra</a>
+  {% endif %}
+</header>
+
+{% if sedes %}
+  <form method="get" class="filtros" aria-label="Filtrar por sede">
+    <div class="filtro">
+      <label for="sede" class="form-label">Sede</label>
+      <select id="sede" name="sede" class="form-select">
+        <option value="">Todas</option>
+        {% for s in sedes %}<option value="{{ s.pk }}"{% if sede_elegida and s.pk == sede_elegida.pk %} selected{% endif %}>{{ s.nombre }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="filtro-acciones"><button type="submit" class="btn btn-phantom"><i class="bi bi-funnel" aria-hidden="true"></i> Filtrar</button></div>
+  </form>
+{% endif %}
+
+{% if alertas %}
+  <div class="resumen-tabla">
+    <p class="resumen-conteo"><strong>{{ alertas|length }}</strong> alerta{{ alertas|length|pluralize }}</p>
+  </div>
+  <div class="tabla-contenedor" tabindex="0" aria-label="Alertas de stock mínimo">
+    <table class="tabla">
+      <thead>
+        <tr>
+          {% if not es_almacenero %}<th scope="col">Sede</th>{% endif %}
+          <th scope="col" class="col-producto">Producto</th>
+          <th scope="col" class="num">Stock</th>
+          <th scope="col" class="num">Mínimo</th>
+          <th scope="col">Reposición</th>
+          {% if es_almacenero %}<th scope="col" class="col-acciones"><span class="visually-hidden">Acción</span></th>{% endif %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for a in alertas %}
+          <tr>
+            {% if not es_almacenero %}<td class="sin-salto">{{ a.sede.nombre }}</td>{% endif %}
+            <td class="col-producto"><span class="celda-producto">{{ a.producto.nombre }}</span><span class="celda-detalle"><span class="celda-codigo">{{ a.producto.codigo }}</span> {{ a.producto.categoria }}</span></td>
+            <td class="num"><span class="stock stock-minimo"><i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>{{ a.stock }}</span></td>
+            <td class="num texto-tenue">{{ a.minimo }}</td>
+            <td>
+              {% if a.solicitud %}
+                <span class="estado estado-nuevo">Solicitada</span> <span class="celda-codigo">{{ a.solicitud.numero }}</span>
+              {% else %}
+                <span class="estado estado-inactivo">Sin solicitar</span>
+              {% endif %}
+            </td>
+            {% if es_almacenero %}
+              <td class="col-acciones">
+                {% if not a.solicitud %}
+                  <a href="{% url 'compras:solicitudes' %}?producto={{ a.producto.pk }}&cantidad={{ a.sugerido }}" class="btn btn-sm btn-secundario boton-texto"><i class="bi bi-clipboard-plus" aria-hidden="true"></i> Solicitar reposición</a>
+                {% endif %}
+              </td>
+            {% endif %}
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <div class="vacio">
+    <i class="bi bi-check2-circle vacio-icono" aria-hidden="true"></i>
+    <p class="vacio-titulo">No hay productos en stock mínimo</p>
+    <p class="vacio-texto">Todo el stock está por encima de su mínimo.</p>
+  </div>
+{% endif %}
+{% endblock %}

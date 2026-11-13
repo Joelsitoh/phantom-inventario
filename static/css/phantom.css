@@ -608,6 +608,11 @@ fieldset.campo legend { float: none; width: auto; font-size: .9rem; }
 .comprobante-datos dt { font-size: .72rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--ph-texto-3); }
 .comprobante-datos dd { margin: .15rem 0 0; font-weight: 600; }
 .comprobante-datos dd span { display: block; font-weight: 400; font-size: .85rem; color: var(--ph-texto-2); }
+.comprobante-datos dd span.estado { display: inline-flex; font-weight: 600; font-size: .78rem; }
+.comprobante-datos dd span.estado-emitida { color: var(--ph-violeta); }
+.comprobante-datos dd span.estado-activo { color: var(--ph-menta-oscura); }
+.comprobante-datos dd span.estado-nuevo { color: var(--ph-ambar); }
+.comprobante-datos dd span.celda-codigo { display: inline; }
 .comprobante-detalle th:first-child, .comprobante-detalle td:first-child { padding-left: 1.5rem; }
 .comprobante-detalle th:last-child, .comprobante-detalle td:last-child { padding-right: 1.5rem; }
 .comprobante-nota { margin: 0; padding: 1rem 1.5rem; font-size: .8rem; color: var(--ph-texto-3); border-top: 1px solid var(--ph-borde); }
@@ -620,6 +625,39 @@ fieldset.campo legend { float: none; width: auto; font-size: .9rem; }
   .comprobante { border: 0; max-width: none; }
   .comprobante-cabecera { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+/* ----- Compras (orden de compra, solicitudes, alertas) ------------------- */
+.fila-campos { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0 1rem; }
+.fila-campos .campo { flex: 1 1 220px; margin-bottom: .6rem; }
+.fila-campos .campo-boton { flex: 0 0 auto; padding-top: 1.85rem; }
+.fila-producto-orden .campo-crece { flex: 3 1 260px; }
+.fila-producto-orden .campo-corto { flex: 0 0 6.5rem; }
+.fila-producto-orden .campo-medio { flex: 0 0 9.5rem; }
+.input-tabla { width: 6rem; margin-left: auto; padding: .35rem .5rem; text-align: right; }
+.input-costo { width: 7.5rem; }
+.col-check { width: 1%; white-space: nowrap; }
+.pie-orden {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .8rem;
+  margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--ph-borde);
+}
+.pie-orden-resumen { display: flex; flex-wrap: wrap; gap: .25rem 1.2rem; margin: 0; font-size: .9rem; color: var(--ph-texto-2); }
+.estado-emitida { background: var(--ph-violeta-suave); color: var(--ph-violeta); }
+.boton-texto { width: auto !important; height: auto !important; padding: .32rem .65rem !important; }
+.boton-texto .bi + * { display: inline; }
+.subtitulo { margin: 0; font-size: 1.1rem; font-weight: 700; }
+.seccion-lista { margin-top: 2rem; display: grid; gap: .8rem; max-width: 1120px; }
+.filtro-en-linea { display: flex; gap: .5rem; align-items: center; }
+.filtro-en-linea .form-select { width: auto; }
+
+.panel-confirmar { max-width: 620px; }
+.panel-confirmar-icono { font-size: 1.8rem; color: var(--ph-ambar); }
+.lista-consecuencias { margin: .5rem 0 1.2rem; padding-left: 1.2rem; color: var(--ph-texto-2); display: grid; gap: .3rem; }
+.btn-peligro {
+  --bs-btn-color: #fff; --bs-btn-bg: var(--ph-rojo); --bs-btn-border-color: var(--ph-rojo);
+  --bs-btn-hover-color: #fff; --bs-btn-hover-bg: #b52740; --bs-btn-hover-border-color: #b52740;
+  --bs-btn-active-color: #fff; --bs-btn-active-bg: #9a1f35; --bs-btn-active-border-color: #9a1f35;
+}
+.btn-peligro:hover { box-shadow: 0 0 0 4px rgba(214, 51, 79, .16); }
 
 /* Sin resultados */
 .vacio {

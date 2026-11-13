@@ -1,14 +1,25 @@
-"""Servicios de compras (capa de control). Por ahora CUS09 Gestionar proveedores; el resto en E7 y E8."""
+"""Servicios de compras (capa de control).
+
+CUS09 Proveedores · CUS15 Solicitud de reposición · CUS16 Generar orden de compra
+(c_GenerarOrden, c_CalcularTotal) · CUS17 Consultar órdenes · CUS18 Anular orden.
+La recepción de mercadería (CUS19) llega en E8.
+"""
+
+from decimal import Decimal, InvalidOperation
 
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
 from django.db import IntegrityError, transaction
 from django.db.models import Q
 
-from core.errores import DatosNoValidos
+from catalogo.models import Producto
+from core.errores import DatosNoValidos, ErrorDeNegocio
+from core.models import Sede
 from core.services import filtrar_por_estado
 
-from .models import Proveedor
+from .models import (
+    DetalleOrdenCompra, EstadoOrden, EstadoSolicitud, OrdenCompra, Proveedor, SolicitudReposicion,
+)
 
 
 def listar_proveedores(texto="", estado="todos"):
@@ -63,3 +74,243 @@ def cambiar_estado_proveedor(proveedor, activo, usuario):
     proveedor.activo = activo
     proveedor.save(update_fields=["activo"])
     return proveedor
+
+
+# ---------------------------------------------------------------------------
+# CUS15 Registrar solicitud de reposición (Almacenero, su sede)
+# ---------------------------------------------------------------------------
+
+def listar_solicitudes(usuario, estado=""):
+    """Solicitudes de la sede del almacenero (Compras las ve todas)."""
+    solicitudes = SolicitudReposicion.objects.select_related("producto", "sede", "solicitante", "orden_compra")
+    if not usuario.ve_todas_las_sedes:
+        solicitudes = solicitudes.filter(sede=usuario.sede)
+    if estado in EstadoSolicitud.values:
+        solicitudes = solicitudes.filter(estado=estado)
+    return solicitudes
+
+
+def solicitud_pendiente(producto, sede):
+    return SolicitudReposicion.objects.filter(producto=producto, sede=sede, estado=EstadoSolicitud.PENDIENTE).first()
+
+
+def registrar_solicitud(almacenero, producto, cantidad):
+    """CUS15: queda «Pendiente» con número SR-…. Regla: una sola solicitud pendiente por producto y sede."""
+    sede = getattr(almacenero, "sede", None)
+    if sede is None:
+        raise DatosNoValidos("Solo un almacenero con sede asignada puede registrar solicitudes.")
+    if producto is None or not producto.activo:
+        raise DatosNoValidos("Seleccione un producto activo.", campo="producto")
+    if not isinstance(cantidad, int) or isinstance(cantidad, bool) or cantidad <= 0:
+        raise DatosNoValidos("La cantidad debe ser un número entero mayor que cero.", campo="cantidad")
+    with transaction.atomic():
+        existente = solicitud_pendiente(producto, sede)
+        if existente:
+            raise DatosNoValidos(f"Ya hay una solicitud pendiente de «{producto.nombre}» en {sede}: {existente.numero}.",
+                                 campo="cantidad")
+        solicitud = SolicitudReposicion.objects.create(sede=sede, producto=producto, cantidad_solicitada=cantidad,
+                                                       solicitante=almacenero, estado=EstadoSolicitud.PENDIENTE)
+        solicitud.asignar_numero()
+    return solicitud
+
+
+# ---------------------------------------------------------------------------
+# CUS16 Generar orden de compra (c_GenerarOrden, c_CalcularTotal) con borrador en la sesión
+# ---------------------------------------------------------------------------
+
+def borrador_orden_vacio():
+    return {"proveedor_id": None, "sede_id": None, "items": []}
+
+
+def obtener_solicitudes_pendientes(sede):
+    """c_GenerarOrden, pasos 3 y 4: solicitudes pendientes de la sede de destino (flujo alterno 4.1 si no hay)."""
+    if sede is None:
+        return SolicitudReposicion.objects.none()
+    return (SolicitudReposicion.objects.filter(sede=sede, estado=EstadoSolicitud.PENDIENTE, producto__activo=True)
+            .select_related("producto", "solicitante").order_by("fecha"))
+
+
+def _costo(valor, campo="costo"):
+    try:
+        costo = Decimal(str(valor)).quantize(Decimal("0.01"))
+    except (InvalidOperation, TypeError, ValueError):
+        raise DatosNoValidos("Ingrese un costo unitario válido.", campo=campo)
+    if costo <= 0:
+        raise DatosNoValidos("El costo unitario debe ser mayor que 0.", campo=campo)    # flujo alterno 8.1
+    return costo
+
+
+def _sumar_item(borrador, producto, cantidad, costo, solicitud_id=None):
+    """Si el producto ya está en el detalle, se suma en una sola línea (PLAN 7.3)."""
+    for item in borrador["items"]:
+        if item["producto_id"] == producto.pk:
+            item["cantidad"] += cantidad
+            if solicitud_id and solicitud_id not in item["solicitudes"]:
+                item["solicitudes"].append(solicitud_id)
+            return
+    borrador["items"].append({"producto_id": producto.pk, "cantidad": cantidad, "costo": str(costo),
+                              "solicitudes": [solicitud_id] if solicitud_id else []})
+
+
+def elegir_proveedor_y_sede(borrador, proveedor, sede):
+    """Paso 2: proveedor y sede de destino. Si cambia la sede, las solicitudes de la otra sede se desenlazan."""
+    if proveedor is None or not proveedor.activo:
+        raise DatosNoValidos("Seleccione un proveedor activo.", campo="proveedor")
+    if sede is None or not sede.activo:
+        raise DatosNoValidos("Seleccione una sede de destino activa.", campo="sede")
+    cambio_sede = borrador["sede_id"] not in (None, sede.pk)
+    borrador["proveedor_id"], borrador["sede_id"] = proveedor.pk, sede.pk
+    if cambio_sede:
+        for item in borrador["items"]:
+            item["solicitudes"] = []
+    return cambio_sede
+
+
+def agregar_solicitudes(borrador, ids):
+    """«Agregar seleccionadas»: cantidad = la solicitada; costo = el costo del producto (ambos editables)."""
+    if not ids:
+        raise DatosNoValidos("Marque al menos una solicitud.")
+    ya = {s for item in borrador["items"] for s in item["solicitudes"]}
+    sede = Sede.objects.filter(pk=borrador["sede_id"]).first()
+    agregadas = 0
+    for solicitud in obtener_solicitudes_pendientes(sede).filter(pk__in=ids):
+        if solicitud.pk in ya:
+            continue
+        costo = solicitud.producto.costo if solicitud.producto.costo > 0 else Decimal("0.01")
+        _sumar_item(borrador, solicitud.producto, solicitud.cantidad_solicitada, costo, solicitud.pk)
+        agregadas += 1
+    return agregadas
+
+
+def agregar_producto_directo(borrador, producto, cantidad, costo):
+    """Bloque «Agregar producto directo» (también cuando no hay solicitudes, flujo alterno 4.1)."""
+    if producto is None or not producto.activo:
+        raise DatosNoValidos("Producto no encontrado.", campo="texto")
+    if not isinstance(cantidad, int) or isinstance(cantidad, bool) or cantidad <= 0:
+        raise DatosNoValidos("La cantidad debe ser un número entero mayor que cero.", campo="cantidad")  # 8.1
+    _sumar_item(borrador, producto, cantidad, _costo(costo))
+
+
+def quitar_de_orden(borrador, producto_id):
+    """«Quitar»: la línea sale del detalle y sus solicitudes quedan libres (siguen pendientes)."""
+    borrador["items"] = [i for i in borrador["items"] if i["producto_id"] != producto_id]
+
+
+def actualizar_cantidades(borrador, cambios):
+    """Cantidad y costo de cada línea son editables. `cambios` = {producto_id: (cantidad, costo)}."""
+    for item in borrador["items"]:
+        if item["producto_id"] in cambios:
+            cantidad, costo = cambios[item["producto_id"]]
+            try:
+                cantidad = int(cantidad)
+            except (TypeError, ValueError):
+                raise DatosNoValidos("Las cantidades deben ser números enteros mayores que cero.")
+            if cantidad <= 0:
+                raise DatosNoValidos("Las cantidades deben ser números enteros mayores que cero.")   # 8.1
+            item["cantidad"], item["costo"] = cantidad, str(_costo(costo))
+
+
+def detalle_de_orden(borrador):
+    productos = {p.pk: p for p in Producto.objects.filter(pk__in=[i["producto_id"] for i in borrador["items"]])}
+    detalle = []
+    for item in borrador["items"]:
+        producto = productos.get(item["producto_id"])
+        if producto is None:
+            continue
+        costo = Decimal(item["costo"])
+        detalle.append({"producto": producto, "cantidad": item["cantidad"], "costo_unitario": costo,
+                        "subtotal": costo * item["cantidad"], "solicitudes": item["solicitudes"]})
+    return detalle
+
+
+def calcular_total(detalle):
+    """c_CalcularTotal (CUS16): suma de cantidad por costo unitario."""
+    return sum((linea["subtotal"] for linea in detalle), Decimal("0.00"))
+
+
+def generar_orden(encargado, proveedor, sede, items):
+    """c_GenerarOrden (CUS16 pasos 8 y 9). Todo o nada (RNF08).
+
+    Valida (flujo alterno 8.1), guarda la orden «Emitida» con número OC-…, su detalle, y cambia
+    las solicitudes incluidas a «Atendida» enlazándolas a la orden.
+    """
+    if proveedor is None or not proveedor.activo:
+        raise DatosNoValidos("Seleccione un proveedor activo.", campo="proveedor")
+    if sede is None or not sede.activo:
+        raise DatosNoValidos("Seleccione una sede de destino activa.", campo="sede")
+    if not items:
+        raise DatosNoValidos("La orden no tiene productos. Agregue solicitudes o productos.")        # 8.1
+    with transaction.atomic():
+        productos = {p.pk: p for p in Producto.objects.filter(pk__in=[i["producto_id"] for i in items])}
+        lineas, ids_solicitudes = [], []
+        for item in items:
+            producto = productos.get(item["producto_id"])
+            if producto is None or not producto.activo:
+                raise DatosNoValidos("Uno de los productos ya no está activo. Quítelo de la orden.")
+            cantidad, costo = item["cantidad"], _costo(item["costo"])
+            if not isinstance(cantidad, int) or cantidad <= 0:
+                raise DatosNoValidos("Las cantidades deben ser números enteros mayores que cero.")   # 8.1
+            lineas.append({"producto": producto, "cantidad": cantidad, "costo_unitario": costo,
+                           "subtotal": costo * cantidad})
+            ids_solicitudes += item.get("solicitudes", [])
+
+        solicitudes = list(SolicitudReposicion.objects.select_for_update().filter(pk__in=ids_solicitudes))
+        for solicitud in solicitudes:
+            if solicitud.estado != EstadoSolicitud.PENDIENTE or solicitud.sede_id != sede.pk:
+                raise DatosNoValidos(f"La solicitud {solicitud.numero} ya no está pendiente para {sede}. "
+                                     "Quítela de la orden.")
+
+        orden = OrdenCompra.objects.create(proveedor=proveedor, sede_destino=sede, encargado=encargado,
+                                           total=calcular_total(lineas), estado=EstadoOrden.EMITIDA)
+        DetalleOrdenCompra.objects.bulk_create([
+            DetalleOrdenCompra(orden=orden, producto=l["producto"], cantidad=l["cantidad"],
+                               costo_unitario=l["costo_unitario"], subtotal=l["subtotal"]) for l in lineas
+        ])
+        orden.asignar_numero()
+        for solicitud in solicitudes:
+            solicitud.estado, solicitud.orden_compra = EstadoSolicitud.ATENDIDA, orden
+            solicitud.save(update_fields=["estado", "orden_compra"])
+    return orden
+
+
+# ---------------------------------------------------------------------------
+# CUS17 Consultar órdenes · CUS18 Anular orden
+# ---------------------------------------------------------------------------
+
+def listar_ordenes(texto="", estado="", proveedor=None, sede=None):
+    ordenes = OrdenCompra.objects.select_related("proveedor", "sede_destino", "encargado")
+    if texto:
+        ordenes = ordenes.filter(Q(numero__icontains=texto) | Q(proveedor__razon_social__icontains=texto))
+    if estado in EstadoOrden.values:
+        ordenes = ordenes.filter(estado=estado)
+    if proveedor is not None:
+        ordenes = ordenes.filter(proveedor=proveedor)
+    if sede is not None:
+        ordenes = ordenes.filter(sede_destino=sede)
+    return ordenes
+
+
+def obtener_orden(pk):
+    try:
+        return (OrdenCompra.objects.select_related("proveedor", "sede_destino", "encargado")
+                .prefetch_related("detalles__producto", "solicitudes", "notas_recepcion").filter(pk=int(pk)).first())
+    except (TypeError, ValueError):
+        return None
+
+
+def se_puede_anular(orden):
+    """CUS18: solo si está «Emitida» y no tiene recepciones."""
+    return orden.estado == EstadoOrden.EMITIDA and not orden.notas_recepcion.exists()
+
+
+def anular_orden(encargado, orden):
+    """CUS18: la orden pasa a «Anulada» y sus solicitudes vuelven a «Pendiente» (PLAN 8 y 12.6)."""
+    with transaction.atomic():
+        orden = OrdenCompra.objects.select_for_update().get(pk=orden.pk)
+        if not se_puede_anular(orden):
+            raise ErrorDeNegocio(f"La orden {orden.numero} no se puede anular: solo se anulan órdenes «Emitidas» "
+                                 "sin recepciones.")
+        orden.estado = EstadoOrden.ANULADA
+        orden.save(update_fields=["estado"])
+        SolicitudReposicion.objects.filter(orden_compra=orden).update(estado=EstadoSolicitud.PENDIENTE, orden_compra=None)
+    return orden

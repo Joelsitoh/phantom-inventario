@@ -6,7 +6,7 @@ negativo (RN03). Ningún otro código del sistema escribe ProductoSede.stock.
 """
 
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import F, Q
 
 from catalogo.models import Producto
 from core.errores import DatosNoValidos, StockInsuficiente
@@ -248,3 +248,35 @@ def obtener_producto_activo(pk):
         return Producto.objects.select_related("categoria").filter(pk=int(pk), activo=True).first()
     except (TypeError, ValueError):
         return None
+
+
+# ---------------------------------------------------------------------------
+# CUS14 Consultar alertas de stock mínimo
+# ---------------------------------------------------------------------------
+
+def cantidad_sugerida(stock, stock_minimo):
+    """Cantidad que se propone pedir: lo necesario para llegar al doble del mínimo (al menos 1)."""
+    return max(stock_minimo * 2 - stock, 1)
+
+
+def alertas_stock_minimo(usuario, sede=None):
+    """CUS14: productos activos con stock menor o igual a su mínimo (misma regla que CUS10).
+
+    Almacenero: solo su sede. Encargado de Compras: todas, o la que elija. Cada alerta indica si ya
+    hay una solicitud de reposición pendiente (para no pedir dos veces).
+    """
+    from compras.models import EstadoSolicitud, SolicitudReposicion  # import aquí: compras depende de inventario
+
+    filas = (ProductoSede.objects.filter(producto__activo=True, sede__activo=True, stock__lte=F("producto__stock_minimo"))
+             .select_related("producto", "producto__categoria", "sede").order_by("sede__nombre", "producto__nombre"))
+    if not usuario.ve_todas_las_sedes:
+        filas = filas.filter(sede=usuario.sede)
+    elif sede is not None:
+        filas = filas.filter(sede=sede)
+    pendientes = {
+        (s.producto_id, s.sede_id): s
+        for s in SolicitudReposicion.objects.filter(estado=EstadoSolicitud.PENDIENTE)
+    }
+    return [{"producto": f.producto, "sede": f.sede, "stock": f.stock, "minimo": f.producto.stock_minimo,
+             "faltante": f.producto.stock_minimo - f.stock, "sugerido": cantidad_sugerida(f.stock, f.producto.stock_minimo),
+             "solicitud": pendientes.get((f.producto_id, f.sede_id))} for f in filas]

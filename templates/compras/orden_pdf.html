@@ -1,0 +1,43 @@
+{% load phantom %}<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>{{ o.numero }}</title>
+<style>
+  @page { size: a4 portrait; margin: 1.6cm; }
+  body { font-family: Helvetica, Arial, sans-serif; font-size: 10pt; color: #1b1430; }
+  .cabecera { background-color: #24124a; color: #ffffff; padding: 10pt 14pt; }
+  .marca { font-size: 20pt; font-weight: bold; letter-spacing: 1pt; }
+  .numero { text-align: right; font-size: 9pt; }
+  .numero strong { font-size: 15pt; }
+  .datos td { padding: 3pt 0; vertical-align: top; }
+  .etiqueta { color: #8b84a2; font-size: 8pt; text-transform: uppercase; width: 80pt; }
+  .detalle { width: 100%; margin-top: 12pt; }
+  .detalle th { background-color: #f5f3f9; color: #5f5878; font-size: 8pt; text-transform: uppercase; padding: 5pt; text-align: left; border-bottom: 1pt solid #cfc6e2; }
+  .detalle td { padding: 5pt; border-bottom: 0.5pt solid #e3ddef; }
+  .num { text-align: right; }
+  .total td { font-weight: bold; font-size: 12pt; border-top: 1.5pt solid #24124a; border-bottom: 0; padding-top: 7pt; }
+  .nota { margin-top: 18pt; font-size: 8pt; color: #8b84a2; }
+</style>
+</head>
+<body>
+  <table class="cabecera" width="100%"><tr><td class="marca">PHANTOM</td><td class="numero">Orden de compra<br><strong>{{ o.numero }}</strong></td></tr></table>
+  <table class="datos" width="100%" style="margin-top: 12pt;">
+    <tr><td class="etiqueta">Fecha</td><td>{{ o.fecha|date:"d/m/Y H:i" }}</td></tr>
+    <tr><td class="etiqueta">Estado</td><td>{{ o.get_estado_display }}</td></tr>
+    <tr><td class="etiqueta">Proveedor</td><td>{{ o.proveedor.razon_social }} (RUC {{ o.proveedor.ruc }})</td></tr>
+    <tr><td class="etiqueta">Entregar en</td><td>{{ o.sede_destino.nombre }}, {{ o.sede_destino.direccion }}, {{ o.sede_destino.ciudad }}</td></tr>
+    <tr><td class="etiqueta">Emitida por</td><td>{{ o.encargado.nombre_completo }}</td></tr>
+  </table>
+  <table class="detalle">
+    <thead><tr><th width="20%">Código</th><th width="44%">Producto</th><th class="num" width="8%">Cant.</th><th class="num" width="14%">Costo unit.</th><th class="num" width="14%">Subtotal</th></tr></thead>
+    <tbody>
+      {% for d in o.detalles.all %}
+        <tr><td>{{ d.producto.codigo }}</td><td>{{ d.producto.nombre }}</td><td class="num">{{ d.cantidad }}</td><td class="num">{{ d.costo_unitario|soles }}</td><td class="num">{{ d.subtotal|soles }}</td></tr>
+      {% endfor %}
+      <tr class="total"><td colspan="4" class="num">Total</td><td class="num">{{ o.total|soles }}</td></tr>
+    </tbody>
+  </table>
+  <p class="nota">Montos sin IGV. Documento interno de Phantom.</p>
+</body>
+</html>

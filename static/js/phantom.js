@@ -23,6 +23,11 @@
     boton.addEventListener("click", function () { window.print(); });
   });
 
+  /* Listas que filtran apenas se cambia la opción (con <noscript> de respaldo en la plantilla). */
+  document.querySelectorAll("[data-enviar-al-cambiar]").forEach(function (campo) {
+    campo.addEventListener("change", function () { if (campo.form) campo.form.submit(); });
+  });
+
   /* Si el usuario vuelve con el botón «atrás», el botón no debe quedarse cargando. */
   window.addEventListener("pageshow", function (evento) {
     if (!evento.persisted) return;
