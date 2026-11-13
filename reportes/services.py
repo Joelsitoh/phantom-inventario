@@ -122,14 +122,24 @@ def _excel(reporte):
     hoja["A2"] = f"Sede: {reporte['sede']}"
     hoja["A3"] = f"Generado: {reporte['fecha']:%d/%m/%Y %H:%M}"
     fila_titulos = 5
+    primera = fila_titulos + 1
+    ultima = fila_titulos + len(reporte["filas"])
+    letra = {clave: get_column_letter(i) for i, (_t, clave, _c) in enumerate(reporte["columnas"], start=1)}
+    # Columnas que Excel calcula solo (si se corrige un stock o un costo, se recalcula todo).
+    formulas = {
+        "valor": lambda n: f"={letra['stock']}{n}*{letra['costo']}{n}",
+        "faltante": lambda n: f"={letra['minimo']}{n}-{letra['stock']}{n}",
+    }
     for indice, (titulo, _clave, _clase) in enumerate(reporte["columnas"], start=1):
         celda = hoja.cell(row=fila_titulos, column=indice, value=titulo)
         celda.font, celda.fill = Font(bold=True, color="FFFFFF"), morado
         celda.alignment = Alignment(horizontal="center")
-    for n, fila in enumerate(reporte["filas"], start=fila_titulos + 1):
+    for n, fila in enumerate(reporte["filas"], start=primera):
         for indice, (_titulo, clave, clase) in enumerate(reporte["columnas"], start=1):
             valor = fila[clave]
-            if clase == "dinero":
+            if clave in formulas:
+                valor = formulas[clave](n)
+            elif clase == "dinero":
                 valor = float(valor)
             elif clave == "codigo" and str(valor).isdigit() and len(str(valor)) <= 15:
                 valor = int(valor)          # como número: Excel no marca «número guardado como texto»
@@ -139,15 +149,17 @@ def _excel(reporte):
             elif clave == "codigo":
                 celda.number_format = "0"
                 celda.alignment = Alignment(horizontal="left")
-    fila_total = fila_titulos + len(reporte["filas"]) + 1
+    fila_total = ultima + 1
     hoja.cell(row=fila_total, column=1, value="Total").font = Font(bold=True)
     for indice, (_titulo, clave, clase) in enumerate(reporte["columnas"], start=1):
         if clave in reporte["totales"]:
-            valor = reporte["totales"][clave]
-            celda = hoja.cell(row=fila_total, column=indice, value=float(valor) if clase == "dinero" else valor)
+            celda = hoja.cell(row=fila_total, column=indice,
+                              value=f"=SUM({letra[clave]}{primera}:{letra[clave]}{ultima})")
             celda.font = Font(bold=True)
             if clase == "dinero":
                 celda.number_format = '"S/" #,##0.00'
+    hoja.freeze_panes = f"A{primera}"                                    # los títulos quedan fijos al bajar
+    hoja.auto_filter.ref = f"A{fila_titulos}:{letra[reporte['columnas'][-1][1]]}{ultima}"   # filtro por columna
     for indice, ancho in enumerate([16, 42, 22, 20, 10, 12, 14], start=1):
         hoja.column_dimensions[get_column_letter(indice)].width = ancho
     salida = BytesIO()

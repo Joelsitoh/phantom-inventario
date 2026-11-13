@@ -79,7 +79,14 @@ class Cus24ReporteTest(TestCase):
         hoja = load_workbook(BytesIO(excel.content)).active
         self.assertEqual(hoja["A1"].value, "PHANTOM: Inventario valorizado")
         self.assertEqual([c.value for c in hoja[5]][:5], ["Código", "Producto", "Categoría", "Sede", "Stock"])
-        self.assertEqual(hoja.cell(row=8, column=7).value, 6850.0)         # fila Total, columna Valor
+        # Excel calcula solo: valor = stock × costo y los totales con SUMA (Python no calcula fórmulas).
+        self.assertEqual(hoja["G6"].value, "=E6*F6")
+        self.assertEqual(hoja["E8"].value, "=SUM(E6:E7)")
+        self.assertEqual(hoja["G8"].value, "=SUM(G6:G7)")
+        self.assertEqual(hoja.freeze_panes, "A6")
+        minimo = load_workbook(BytesIO(self.client.get(URL_EXPORTAR, {"tipo": "MINIMO", "formato": "excel"}).content)).active
+        self.assertEqual(minimo["G6"].value, "=F6-E6")                      # faltante = mínimo − stock
+        self.assertEqual(minimo["G7"].value, "=SUM(G6:G6)")
 
     def test_cus25_no_exporta_si_no_hay_informacion(self):
         respuesta = self.client.get(URL_EXPORTAR, {"tipo": "MINIMO", "sede": self.chiclayo.pk, "formato": "pdf"}, follow=True)
