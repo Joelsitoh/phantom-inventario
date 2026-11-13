@@ -6,4 +6,5 @@ app_name = "reportes"
 
 urlpatterns = [
     path("", views.reportes, name="reportes"),
+    path("exportar/", views.exportar, name="exportar"),
 ]

@@ -1,0 +1,44 @@
+{% load phantom %}<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>{{ r.titulo }}</title>
+<style>
+  @page { size: a4 landscape; margin: 1.4cm; }
+  body { font-family: Helvetica, Arial, sans-serif; font-size: 9pt; color: #1b1430; }
+  .cabecera { background-color: #24124a; color: #ffffff; padding: 9pt 12pt; }
+  .marca { font-size: 18pt; font-weight: bold; letter-spacing: 1pt; }
+  .derecha { text-align: right; font-size: 9pt; }
+  .derecha strong { font-size: 13pt; }
+  .datos { margin: 10pt 0; color: #5f5878; }
+  table.detalle { width: 100%; }
+  .detalle th { background-color: #f5f3f9; color: #5f5878; font-size: 7.5pt; text-transform: uppercase; padding: 4pt; text-align: left; border-bottom: 1pt solid #cfc6e2; }
+  .detalle td { padding: 4pt; border-bottom: 0.5pt solid #e3ddef; }
+  .num { text-align: right; }
+  .total td { font-weight: bold; font-size: 10pt; border-top: 1.5pt solid #24124a; border-bottom: 0; }
+  .nota { margin-top: 12pt; font-size: 7.5pt; color: #8b84a2; }
+</style>
+</head>
+<body>
+  <table class="cabecera" width="100%"><tr><td class="marca">PHANTOM</td><td class="derecha">Reporte de inventario<br><strong>{{ r.titulo }}</strong></td></tr></table>
+  <p class="datos">Sede: <b>{{ r.sede }}</b>. Generado: {{ r.fecha|date:"d/m/Y H:i" }}. Filas: {{ r.productos }}.</p>
+  <table class="detalle">
+    <thead><tr>{% for titulo, clave, clase in r.columnas %}<th class="{% if clase == 'num' or clase == 'dinero' %}num{% endif %}">{{ titulo }}</th>{% endfor %}</tr></thead>
+    <tbody>
+      {% for f in r.filas %}
+        <tr>
+          <td>{{ f.codigo }}</td><td>{{ f.producto }}</td><td>{{ f.categoria }}</td><td>{{ f.sede }}</td><td class="num">{{ f.stock }}</td>
+          {% if r.tipo == "MINIMO" %}<td class="num">{{ f.minimo }}</td><td class="num">{{ f.faltante }}</td>{% endif %}
+          {% if r.tipo == "VALORIZADO" %}<td class="num">{{ f.costo|soles }}</td><td class="num">{{ f.valor|soles }}</td>{% endif %}
+        </tr>
+      {% endfor %}
+      <tr class="total">
+        <td colspan="4">Total</td><td class="num">{{ r.totales.stock }}</td>
+        {% if r.tipo == "MINIMO" %}<td></td><td class="num">{{ r.totales.faltante }}</td>{% endif %}
+        {% if r.tipo == "VALORIZADO" %}<td></td><td class="num">{{ r.totales.valor|soles }}</td>{% endif %}
+      </tr>
+    </tbody>
+  </table>
+  <p class="nota">Valores a costo de compra registrado del producto, sin IGV. Documento interno de Phantom.</p>
+</body>
+</html>

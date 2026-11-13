@@ -777,3 +777,9 @@ fieldset.campo legend { float: none; width: auto; font-size: .9rem; }
 .ruta-envio dt { font-size: .72rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--ph-texto-3); }
 .ruta-envio dd { margin: .15rem 0 0; font-weight: 600; }
 .ruta-envio > i { color: var(--ph-violeta); font-size: 1.1rem; }
+/* Reportes */
+.formulario-reporte { max-width: 900px; margin-bottom: 1.5rem; }
+.selector-tres { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.reporte { display: grid; gap: 1rem; max-width: 1120px; }
+.reporte .ficha { margin-bottom: 0; }
+@media (max-width: 767.98px) { .selector-tres { grid-template-columns: 1fr; } }

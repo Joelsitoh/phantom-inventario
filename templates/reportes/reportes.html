@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% load phantom %}
+{% block titulo %}Reportes de inventario{% endblock %}
+{% block contenido %}
+<header class="encabezado">
+  <h1 class="titulo">Reportes de inventario <span class="etiqueta-codigo">CUS24, CUS25</span></h1>
+  <p class="texto-apoyo">Genera el estado del inventario de una sede o de toda la cadena y descárgalo en PDF o Excel.</p>
+</header>
+
+<form method="get" class="panel formulario-reporte" novalidate aria-label="Elegir reporte">
+  <fieldset class="campo">
+    <legend class="form-label requerido">{{ formulario.tipo.label }}</legend>
+    <div class="selector-segmentado selector-tres{% if formulario.tipo.errors %} con-error{% endif %}">
+      {% for opcion in formulario.tipo %}
+        <label class="segmento">
+          {{ opcion.tag }}
+          <span class="segmento-texto">
+            <i class="bi {% if forloop.counter == 1 %}bi-boxes{% elif forloop.counter == 2 %}bi-exclamation-triangle{% else %}bi-cash-stack{% endif %}" aria-hidden="true"></i>
+            {{ opcion.choice_label }}
+          </span>
+        </label>
+      {% endfor %}
+    </div>
+    {% for e in formulario.tipo.errors %}<p class="campo-error"><i class="bi bi-exclamation-circle" aria-hidden="true"></i> {{ e }}</p>{% endfor %}
+  </fieldset>
+  <div class="fila-campos">
+    <div class="campo">
+      <label for="{{ formulario.sede.id_for_label }}" class="form-label">{{ formulario.sede.label }}</label>
+      {{ formulario.sede }}
+    </div>
+    <div class="campo campo-boton">
+      <button type="submit" class="btn btn-phantom"><i class="bi bi-bar-chart" aria-hidden="true"></i> Generar</button>
+    </div>
+  </div>
+</form>
+
+{% if reporte %}
+  {% if reporte.vacio %}
+    <div class="vacio">
+      <i class="bi bi-clipboard-x vacio-icono" aria-hidden="true"></i>
+      <p class="vacio-titulo">No existe información para este reporte</p>
+      <p class="vacio-texto">{{ reporte.titulo }} en {{ reporte.sede }}: no hay productos que mostrar.</p>
+    </div>
+  {% else %}
+    <section class="reporte" aria-labelledby="titulo-reporte">
+      <div class="encabezado-con-accion reporte-cabecera">
+        <div>
+          <h2 id="titulo-reporte" class="subtitulo">{{ reporte.titulo }}</h2>
+          <p class="texto-apoyo mt-1">{{ reporte.sede }}, generado el {{ reporte.fecha|date:"d/m/Y H:i" }}</p>
+        </div>
+        <div class="acciones-comprobante">
+          <a href="{% url 'reportes:exportar' %}?tipo={{ reporte.tipo }}&sede={{ reporte.sede_id }}&formato=pdf" class="btn btn-secundario"><i class="bi bi-file-earmark-pdf" aria-hidden="true"></i> Exportar PDF</a>
+          <a href="{% url 'reportes:exportar' %}?tipo={{ reporte.tipo }}&sede={{ reporte.sede_id }}&formato=excel" class="btn btn-secundario"><i class="bi bi-file-earmark-spreadsheet" aria-hidden="true"></i> Exportar Excel</a>
+        </div>
+      </div>
+
+      <dl class="ficha">
+        <div class="ficha-dato"><dt>Filas</dt><dd>{{ reporte.productos }}</dd></div>
+        <div class="ficha-dato"><dt>Unidades</dt><dd>{{ reporte.totales.stock }}</dd></div>
+        {% if reporte.tipo == "MINIMO" %}<div class="ficha-dato"><dt>Faltan para el mínimo</dt><dd>{{ reporte.totales.faltante }}</dd></div>{% endif %}
+        {% if reporte.tipo == "VALORIZADO" %}<div class="ficha-dato"><dt>Total valorizado</dt><dd>{{ reporte.totales.valor|soles }}</dd></div>{% endif %}
+      </dl>
+
+      <div class="tabla-contenedor" tabindex="0" aria-label="{{ reporte.titulo }}">
+        <table class="tabla">
+          <thead>
+            <tr>{% for titulo, clave, clase in reporte.columnas %}<th scope="col" class="{% if clase == 'num' or clase == 'dinero' %}num{% endif %}">{{ titulo }}</th>{% endfor %}</tr>
+          </thead>
+          <tbody>
+            {% for fila in reporte.filas %}
+              <tr>
+                <td class="celda-codigo">{{ fila.codigo }}</td>
+                <td class="celda-principal">{{ fila.producto }}</td>
+                <td>{{ fila.categoria }}</td>
+                <td class="sin-salto">{{ fila.sede }}</td>
+                <td class="num celda-total">{{ fila.stock }}</td>
+                {% if reporte.tipo == "MINIMO" %}<td class="num texto-tenue">{{ fila.minimo }}</td><td class="num negativo">{{ fila.faltante }}</td>{% endif %}
+                {% if reporte.tipo == "VALORIZADO" %}<td class="num">{{ fila.costo|soles }}</td><td class="num celda-total">{{ fila.valor|soles }}</td>{% endif %}
+              </tr>
+            {% endfor %}
+          </tbody>
+          <tfoot>
+            <tr class="fila-total">
+              <th scope="row" colspan="4">Total</th>
+              <td class="num">{{ reporte.totales.stock }}</td>
+              {% if reporte.tipo == "MINIMO" %}<td></td><td class="num">{{ reporte.totales.faltante }}</td>{% endif %}
+              {% if reporte.tipo == "VALORIZADO" %}<td></td><td class="num">{{ reporte.totales.valor|soles }}</td>{% endif %}
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </section>
+  {% endif %}
+{% endif %}
+{% endblock %}
