@@ -21,7 +21,7 @@
     {# Producto: Agregar (c_VerificarStock) #}
     <section class="panel" aria-labelledby="titulo-producto">
       <h2 id="titulo-producto" class="panel-titulo"><span class="paso-numero">1</span> Producto</h2>
-      <form method="post" action="{% url 'ventas:venta_agregar' %}" class="agregar-producto" novalidate>
+      <form method="post" action="{% url 'ventas:venta_agregar' %}" class="agregar-producto" novalidate data-lleva-cambios="form-venta">
         {% csrf_token %}
         <div class="campo agregar-texto">
           <label for="{{ form_producto.texto.id_for_label }}" class="form-label">{{ form_producto.texto.label }}</label>
@@ -51,7 +51,7 @@
                   <td class="num">{{ c.producto.precio_venta|soles }}</td>
                   <td class="num{% if c.stock == 0 %} negativo{% endif %}">{{ c.stock }}</td>
                   <td class="col-acciones">
-                    <form method="post" action="{% url 'ventas:venta_agregar' %}">
+                    <form method="post" action="{% url 'ventas:venta_agregar' %}" data-lleva-cambios="form-venta">
                       {% csrf_token %}
                       <input type="hidden" name="producto_id" value="{{ c.producto.pk }}">
                       <input type="hidden" name="texto" value="{{ form_producto.texto.value }}">
@@ -88,7 +88,7 @@
                   <td class="num">{{ linea.cantidad }}</td>
                   <td class="num celda-total">{{ linea.subtotal|soles }}</td>
                   <td class="col-acciones">
-                    <form method="post" action="{% url 'ventas:venta_quitar' linea.producto.pk %}">
+                    <form method="post" action="{% url 'ventas:venta_quitar' linea.producto.pk %}" data-lleva-cambios="form-venta">
                       {% csrf_token %}
                       <button type="submit" class="btn btn-sm btn-desactivar boton-quitar" aria-label="Quitar {{ linea.producto.nombre }}" title="Quitar"><i class="bi bi-x-lg" aria-hidden="true"></i><span class="accion-texto">Quitar</span></button>
                     </form>

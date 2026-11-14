@@ -42,8 +42,22 @@ class Cus02UsuariosTest(TestCase):
                          ["La sede es obligatoria para Vendedor y Almacenero."])
 
     def test_cus02_administrador_no_lleva_sede(self):
-        self.client.post(self.url, datos_usuario(username="otro.admin", rol=Rol.ADMINISTRADOR, sede=self.sede.pk))
+        # Si se elige una sede para un Administrador, se avisa y no se guarda (no se descarta en silencio).
+        respuesta = self.client.post(self.url, datos_usuario(username="otro.admin", rol=Rol.ADMINISTRADOR,
+                                                             sede=self.sede.pk))
+        self.assertIn("no lleva sede", respuesta.context["formulario"].errors["sede"][0])
+        self.assertFalse(Usuario.objects.filter(username="otro.admin").exists())
+        self.client.post(self.url, datos_usuario(username="otro.admin", rol=Rol.ADMINISTRADOR, sede=""))
         self.assertIsNone(Usuario.objects.get(username="otro.admin").sede)
+
+    def test_cus02_guardar_sin_cambios_no_dice_modificado(self):
+        vendedor = crear_usuario(Rol.VENDEDOR, self.sede)
+        url = reverse("core:usuario_modificar", args=[vendedor.pk])
+        datos = {campo.name: campo.value() or "" for campo in self.client.get(url).context["formulario"]
+                 if not campo.field.disabled}
+        respuesta = self.client.post(url, datos, follow=True)
+        self.assertContains(respuesta, "No se hizo ningún cambio en el usuario")
+        self.assertNotContains(respuesta, "modificado correctamente")
 
     def test_cus02_datos_repetidos_y_contrasenas(self):
         casos = [

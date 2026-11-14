@@ -53,6 +53,13 @@ class Cus01IniciarSesionTest(TestCase):
         self.client.force_login(self.usuarios[Rol.ADMINISTRADOR])
         self.assertContains(self.client.get(reverse("core:principal")), "Todas las sedes")
 
+    def test_cus01_usuario_sin_distinguir_mayusculas(self):
+        respuesta = self.client.post(URL_LOGIN, {"username": " VENDEDOR ", "password": CLAVE_PRUEBA}, follow=True)
+        self.assertRedirects(respuesta, reverse("core:principal"))
+        self.client.logout()
+        respuesta = self.client.post(URL_LOGIN, {"username": "vendedor", "password": CLAVE_PRUEBA.upper()})
+        self.assertContains(respuesta, "Usuario o contraseña incorrectos")   # la contraseña sí distingue
+
     def test_cus01_contrasena_incorrecta(self):
         respuesta = self.client.post(URL_LOGIN, {"username": "vendedor", "password": "otra"})
         self.assertEqual(respuesta.status_code, 200)

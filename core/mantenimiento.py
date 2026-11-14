@@ -79,6 +79,11 @@ def vista_formulario(request, m, objeto=None):
     clase = m.formulario_modificacion if objeto else m.formulario_registro
     formulario = clase(request.POST or None, instance=objeto)
     if request.method == "POST" and formulario.is_valid():
+        if objeto and not formulario.has_changed():
+            # Pulsó «Guardar» sin cambiar nada: no se dice «modificado» porque no se modificó nada.
+            articulo = "la" if m.femenino else "el"
+            messages.info(request, f"No se hizo ningún cambio en {articulo} {m.singular} «{objeto}».")
+            return redirect(m.urls["lista"])
         try:
             if objeto:
                 resultado = m.modificar(objeto, formulario.cleaned_data, request.user)

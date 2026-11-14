@@ -125,6 +125,17 @@ class Cus16GenerarOrdenTest(BaseCompras):
         self.assertEqual(len(self.items()), 1)
         self.assertEqual(self.items()[0]["cantidad"], 13)
 
+    def test_cus16_lo_editado_no_se_pierde_al_quitar_o_agregar(self):
+        self.elegir()
+        self.client.post(U["orden_agregar_solicitudes"], {"solicitudes": [self.sol_halo.pk]})
+        self.client.post(U["orden_agregar_producto"], {"texto": "7750000000048", "cantidad": 2, "costo": "120",
+                                                       f"cantidad_{self.halo.pk}": 15, f"costo_{self.halo.pk}": "95.50"})
+        halo = next(i for i in self.items() if i["producto_id"] == self.halo.pk)
+        self.assertEqual((halo["cantidad"], halo["costo"]), (15, "95.50"))
+        self.client.post(reverse("compras:orden_quitar", args=[self.forza.pk]),
+                         {f"cantidad_{self.halo.pk}": 18, f"costo_{self.halo.pk}": "95.50"})
+        self.assertEqual([(i["producto_id"], i["cantidad"]) for i in self.items()], [(self.halo.pk, 18)])
+
     def test_cus16_fa41_sin_solicitudes_pendientes(self):
         SolicitudReposicion.objects.filter(sede=self.trujillo).delete()
         self.elegir()

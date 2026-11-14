@@ -57,6 +57,7 @@ class Cus05RegistrarProductoTest(TestCase):
             ({"stock_minimo": "1.5"}, "stock_minimo"),
             ({"plataforma": "SEGA"}, "plataforma"),
             ({"categoria": ""}, "categoria"),
+            ({"precio_venta": "50.00", "costo": "55.00"}, "precio_venta"),   # precio menor que el costo
         ]
         for cambio, campo in casos:
             with self.subTest(campo=campo, cambio=cambio):

@@ -198,6 +198,14 @@ def _leer_cambios(request, borrador):
             for item in borrador["items"]}
 
 
+def _guardar_cambios_del_detalle(request, borrador):
+    """Si el formulario trae cantidades o costos editados del detalle, se guardan primero (si son válidos)."""
+    try:
+        services.actualizar_cantidades(borrador, _leer_cambios(request, borrador))
+    except ErrorDeNegocio:
+        pass
+
+
 @rol_requerido(COMPRAS)
 def orden_nueva(request):
     """CUS16 pasos 1–2: muestra i_GenerarOrden con el borrador actual."""
@@ -229,6 +237,7 @@ def orden_elegir(request):
 def orden_agregar_solicitudes(request):
     """Operación «Agregar seleccionadas»."""
     borrador = _borrador(request)
+    _guardar_cambios_del_detalle(request, borrador)
     try:
         agregadas = services.agregar_solicitudes(borrador, [int(i) for i in request.POST.getlist("solicitudes") if i.isdigit()])
     except ErrorDeNegocio as error:
@@ -244,6 +253,7 @@ def orden_agregar_solicitudes(request):
 def orden_agregar_producto(request):
     """Operación «Agregar» (producto directo)."""
     borrador = _borrador(request)
+    _guardar_cambios_del_detalle(request, borrador)
     formulario = FormularioProductoOrden(request.POST)
     if not formulario.is_valid():
         return _pantalla_orden(request, borrador, form_producto=formulario)
@@ -269,6 +279,7 @@ def orden_agregar_producto(request):
 @require_POST
 def orden_quitar(request, producto_id):
     borrador = _borrador(request)
+    _guardar_cambios_del_detalle(request, borrador)   # lo editado en las otras líneas no se pierde
     services.quitar_de_orden(borrador, producto_id)
     _guardar(request, borrador)
     return redirect("compras:orden_nueva")

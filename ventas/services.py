@@ -143,6 +143,17 @@ def guardar_cliente_en_borrador(borrador, tipo, numero, nombre=""):
 # Confirmar la venta
 # ---------------------------------------------------------------------------
 
+def recordar_cliente_escrito(borrador, tipo, numero, nombre):
+    """Guarda lo que el vendedor ya escribió del cliente (sin validarlo todavía) para que no se borre
+    al agregar o quitar productos. Se valida al buscar el cliente o al confirmar la venta."""
+    actual = borrador["cliente"]
+    numero = (numero or "").strip().upper()
+    tipo = tipo if tipo in FORMATO_DOCUMENTO else actual["tipo"]
+    mismo = actual.get("existe") and actual["tipo"] == tipo and actual["numero"] == numero
+    borrador["cliente"] = {"tipo": tipo, "numero": numero, "existe": bool(mismo),
+                           "nombre": actual["nombre"] if mismo else (nombre or "").strip()[:150]}
+
+
 def generar_comprobante(comprobante):
     """c_GenerarComprobante (CUS13): asigna el número correlativo CV-000001 y devuelve el comprobante."""
     comprobante.asignar_numero()

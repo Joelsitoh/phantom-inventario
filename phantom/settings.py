@@ -101,6 +101,7 @@ if DATABASES["default"]["ENGINE"].endswith("postgresql"):
 # --- Usuarios y contraseñas ---
 # Debe estar puesto ANTES de la primera migración.
 AUTH_USER_MODEL = "core.Usuario"
+AUTHENTICATION_BACKENDS = ["core.backends.BackendUsuarioSinMayusculas"]
 
 # RNF01: contraseñas cifradas con el algoritmo por defecto de Django (PBKDF2).
 AUTH_PASSWORD_VALIDATORS = [

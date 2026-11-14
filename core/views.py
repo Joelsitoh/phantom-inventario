@@ -57,7 +57,7 @@ USUARIOS = Mantenimiento(
 
 SEDES = Mantenimiento(
     titulo="Sedes", singular="sede", femenino=True, caso="CUS03",
-    descripcion="Tiendas de la cadena. Una sede nueva nace con stock 0 de todos los productos (RNF12).",
+    descripcion="Tiendas de la cadena. Una sede nueva nace con stock 0 de todos los productos.",
     urls={"lista": "core:sedes", "nuevo": "core:sede_nueva",
           "modificar": "core:sede_modificar", "estado": "core:sede_estado"},
     formulario_registro=FormularioSede, formulario_modificacion=FormularioSede,

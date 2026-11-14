@@ -70,6 +70,12 @@ class Cus21RegistrarTransferenciaTest(BaseTransferencia):
         respuesta = self.client.post(reverse("inventario:transferencia_quitar", args=[self.funko.pk]), follow=True)
         self.assertEqual([l["producto"] for l in respuesta.context["detalle"]], [self.amiibo])
 
+    def test_cus21_la_sede_de_destino_no_se_pierde_al_agregar(self):
+        self.client.post(reverse("inventario:transferencia_destino"), {"sede_destino": self.chiclayo.pk})
+        self.agregar("7750000000154", 1)
+        formulario = self.client.get(U["transferencia_nueva"]).context["form_envio"]
+        self.assertEqual(formulario.initial["sede_destino"], self.chiclayo.pk)
+
     def test_cus21_fa62_cancelar_no_registra(self):
         self.agregar("7750000000154", 3)
         self.assertContains(self.client.post(U["transferencia_cancelar"], follow=True), "Transferencia cancelada")

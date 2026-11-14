@@ -187,6 +187,18 @@ def transferencia_quitar(request, producto_id):
 
 @rol_requerido(ALMACENERO)
 @require_POST
+def transferencia_destino(request):
+    """Guarda la sede de destino en el borrador apenas se elige (así no se pierde al agregar productos)."""
+    borrador = _borrador_tr(request)
+    form_envio = FormularioEnvio(request.POST, sede_origen=request.user.sede)
+    destino = form_envio.cleaned_data["sede_destino"] if form_envio.is_valid() else None
+    borrador["sede_destino_id"] = destino.pk if destino else None
+    _guardar_tr(request, borrador)
+    return redirect("inventario:transferencia_nueva")
+
+
+@rol_requerido(ALMACENERO)
+@require_POST
 def transferencia_registrar(request):
     """Operación «Registrar envío» (pasos 7–8; c_RegistrarTransferencia; alterno 7.1)."""
     borrador = _borrador_tr(request)

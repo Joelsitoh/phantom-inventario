@@ -91,6 +91,8 @@ def _validar_datos_producto(datos, actual=None):
         raise DatosNoValidos("El costo no puede ser negativo.", campo="costo")
     if minimo is None or int(minimo) < 0:
         raise DatosNoValidos("El stock mínimo no puede ser negativo.", campo="stock_minimo")
+    if Decimal(precio) < Decimal(costo):   # vender por debajo del costo casi siempre es un error de digitación
+        raise DatosNoValidos("El precio de venta no puede ser menor que el costo.", campo="precio_venta")
 
 
 def registrar_producto(datos, usuario):

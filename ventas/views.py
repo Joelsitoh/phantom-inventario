@@ -31,6 +31,14 @@ def _guardar(request, borrador):
     request.session.modified = True
 
 
+def _recordar_cliente(request, borrador):
+    """Lo escrito en «Cliente» viaja con Agregar y Quitar (phantom.js) y se guarda en el borrador."""
+    if "numero_documento" in request.POST:
+        services.recordar_cliente_escrito(borrador, request.POST.get("tipo_documento"),
+                                          request.POST.get("numero_documento"), request.POST.get("nombre"))
+        _guardar(request, borrador)
+
+
 def _pantalla(request, borrador, form_producto=None, form_cliente=None, coincidencias=None, error_venta=None):
     """Arma i_RegistrarVenta con el detalle y el total recalculados (c_CalcularTotal)."""
     detalle, retirados = services.detalle_del_borrador(borrador)
@@ -61,6 +69,7 @@ def registrar_venta(request):
 @require_POST
 def agregar_producto(request):
     borrador = _borrador(request)
+    _recordar_cliente(request, borrador)
     sede = request.user.sede
     formulario = FormularioAgregarProducto(request.POST)
     if not formulario.is_valid():
@@ -89,7 +98,9 @@ def agregar_producto(request):
 @rol_requerido(VENDEDOR)
 @require_POST
 def quitar_producto(request, producto_id):
-    _guardar(request, services.quitar_del_borrador(_borrador(request), producto_id))
+    borrador = _borrador(request)
+    _recordar_cliente(request, borrador)
+    _guardar(request, services.quitar_del_borrador(borrador, producto_id))
     return redirect("ventas:registrar_venta")
 
 

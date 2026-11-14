@@ -128,7 +128,10 @@ def _validar_datos_usuario(datos, actual=None):
         if not sede.activo and (actual is None or actual.sede_id != sede.pk):
             raise DatosNoValidos("La sede seleccionada está inactiva.", campo="sede")
         return dni, sede
-    return dni, None  # Administrador y Compras trabajan con todas las sedes: no llevan sede
+    if sede is not None:  # Administrador y Compras trabajan con todas las sedes: no llevan sede
+        raise DatosNoValidos(f"{Rol(rol).label} no lleva sede porque trabaja con todas. Deje «Sin sede».",
+                             campo="sede")
+    return dni, None
 
 
 def _validar_contrasena(contrasena, confirmacion, usuario, campo="contrasena"):

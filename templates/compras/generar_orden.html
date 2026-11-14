@@ -37,7 +37,7 @@
   <section class="panel" aria-labelledby="titulo-solicitudes">
     <h2 id="titulo-solicitudes" class="panel-titulo"><span class="paso-numero">2</span> Solicitudes pendientes de {{ sede }}</h2>
     {% if solicitudes %}
-      <form method="post" action="{% url 'compras:orden_agregar_solicitudes' %}">
+      <form method="post" action="{% url 'compras:orden_agregar_solicitudes' %}" data-lleva-cambios="form-orden">
         {% csrf_token %}
         <div class="tabla-contenedor">
           <table class="tabla tabla-compacta">
@@ -69,7 +69,7 @@
   {# 3. Agregar producto directo #}
   <section class="panel" aria-labelledby="titulo-directo">
     <h2 id="titulo-directo" class="panel-titulo"><span class="paso-numero">3</span> Agregar producto directo</h2>
-    <form method="post" action="{% url 'compras:orden_agregar_producto' %}" class="fila-campos fila-producto-orden" novalidate>
+    <form method="post" action="{% url 'compras:orden_agregar_producto' %}" data-lleva-cambios="form-orden" class="fila-campos fila-producto-orden" novalidate>
       {% csrf_token %}
       <div class="campo campo-crece">
         <label for="{{ form_producto.texto.id_for_label }}" class="form-label">{{ form_producto.texto.label }}</label>
@@ -92,7 +92,7 @@
       <ul class="lista-elegir">
         {% for p in coincidencias %}
           <li>
-            <form method="post" action="{% url 'compras:orden_agregar_producto' %}" class="elegir-opcion">
+            <form method="post" action="{% url 'compras:orden_agregar_producto' %}" data-lleva-cambios="form-orden" class="elegir-opcion">
               {% csrf_token %}
               <input type="hidden" name="producto_id" value="{{ p.pk }}">
               <input type="hidden" name="texto" value="{{ form_producto.texto.value }}">
@@ -116,7 +116,7 @@
     {% csrf_token %}
     {% if detalle %}
       <div class="tabla-contenedor">
-        <table class="tabla">
+        <table class="tabla" data-calculo-orden>
           <thead><tr><th scope="col" class="col-producto">Producto</th><th scope="col" class="num">Cantidad</th><th scope="col" class="num">Costo unit. (S/)</th><th scope="col" class="num">Subtotal</th><th scope="col" class="col-acciones"><span class="visually-hidden">Quitar</span></th></tr></thead>
           <tbody>
             {% for l in detalle %}
@@ -127,12 +127,12 @@
                 </td>
                 <td class="num"><label class="visually-hidden" for="cantidad_{{ l.producto.pk }}">Cantidad de {{ l.producto.nombre }}</label><input type="number" min="1" step="1" class="form-control input-tabla" id="cantidad_{{ l.producto.pk }}" name="cantidad_{{ l.producto.pk }}" value="{{ l.cantidad }}"></td>
                 <td class="num"><label class="visually-hidden" for="costo_{{ l.producto.pk }}">Costo de {{ l.producto.nombre }}</label><input type="number" min="0.01" step="0.01" class="form-control input-tabla input-costo" id="costo_{{ l.producto.pk }}" name="costo_{{ l.producto.pk }}" value="{{ l.costo_unitario|stringformat:'.2f' }}"></td>
-                <td class="num celda-total">{{ l.subtotal|soles }}</td>
+                <td class="num celda-total" data-subtotal>{{ l.subtotal|soles }}</td>
                 <td class="col-acciones"><button type="submit" formaction="{% url 'compras:orden_quitar' l.producto.pk %}" formnovalidate class="btn btn-sm btn-desactivar" aria-label="Quitar {{ l.producto.nombre }}" title="Quitar"><i class="bi bi-x-lg" aria-hidden="true"></i><span class="accion-texto">Quitar</span></button></td>
               </tr>
             {% endfor %}
           </tbody>
-          <tfoot><tr class="fila-total"><th scope="row" colspan="3">Total</th><td class="num">{{ total|soles }}</td><td></td></tr></tfoot>
+          <tfoot><tr class="fila-total"><th scope="row" colspan="3">Total</th><td class="num" data-total>{{ total|soles }}</td><td></td></tr></tfoot>
         </table>
       </div>
     {% else %}

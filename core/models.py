@@ -81,7 +81,7 @@ class Usuario(AbstractUser):
     rol = models.CharField(max_length=15, choices=Rol.choices)
     sede = models.ForeignKey(
         Sede, on_delete=models.PROTECT, null=True, blank=True, related_name="usuarios",
-        help_text="Obligatoria para Vendedor y Almacenero (RN14).",
+        help_text="Obligatoria para Vendedor y Almacenero.",  # RN14
     )
 
     REQUIRED_FIELDS = ["dni", "email"]
@@ -108,6 +108,13 @@ class Usuario(AbstractUser):
     @property
     def nombre_completo(self):
         return self.get_full_name() or self.username
+
+    @property
+    def nombre_corto(self):
+        """Primer nombre y primer apellido (para tablas con poco espacio): «Diego Flores»."""
+        partes = [(self.first_name or "").split()[:1], (self.last_name or "").split()[:1]]
+        corto = " ".join(p[0] for p in partes if p)
+        return corto or self.username
 
     @property
     def ve_todas_las_sedes(self):

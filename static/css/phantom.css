@@ -564,6 +564,12 @@ fieldset.campo legend { float: none; width: auto; font-size: .9rem; }
 .tipo-entrada { background: var(--ph-verde-suave); color: var(--ph-menta-oscura); }
 .tipo-salida { background: var(--ph-rojo-suave); color: var(--ph-rojo); }
 .cantidad-movimiento { font-weight: 700; }
+/* Movimientos tiene 9 columnas: más ajustada para que entre sin desplazar a los lados desde 1280 px */
+.tabla-movimientos th, .tabla-movimientos td { padding-left: .5rem; padding-right: .5rem; }
+.tabla-movimientos th { letter-spacing: .04em; }
+.tabla-movimientos .col-producto { min-width: 10rem; }
+.tabla-movimientos .tipo-movimiento { white-space: normal; max-width: 9.5rem; line-height: 1.25; }
+.tabla-movimientos th.th-dos-lineas { white-space: normal; min-width: 4.5rem; }
 
 /* ----- Registrar venta --------------------------------------------------- */
 .columnas-venta { grid-template-columns: minmax(0, 1fr) 340px; }

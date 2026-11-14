@@ -85,7 +85,7 @@
           <form method="post" action="{% url 'inventario:transferencia_registrar' %}" id="form-envio" novalidate data-envio-con-carga>
             {% csrf_token %}
             <label for="{{ form_envio.sede_destino.id_for_label }}" class="visually-hidden">{{ form_envio.sede_destino.label }}</label>
-            {{ form_envio.sede_destino }}
+            <div data-guardar-en="{% url 'inventario:transferencia_destino' %}">{{ form_envio.sede_destino }}</div>
             {% for e in form_envio.sede_destino.errors %}<p class="campo-error"><i class="bi bi-exclamation-circle" aria-hidden="true"></i> {{ e }}</p>{% endfor %}
           </form>
         </dd></div>

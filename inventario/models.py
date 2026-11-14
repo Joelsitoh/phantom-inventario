@@ -55,7 +55,7 @@ class MotivoAjuste(models.TextChoices):
     DIFERENCIA_CONTEO = "DIFERENCIA_CONTEO", "Diferencia de conteo"
 
 
-MENSAJE_RN06 = "Los movimientos de inventario no se modifican ni se eliminan (RN06)."
+MENSAJE_RN06 = "Los movimientos de inventario no se modifican ni se eliminan."  # RN06
 
 
 class MovimientosQuerySet(models.QuerySet):

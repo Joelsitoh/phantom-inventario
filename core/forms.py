@@ -112,7 +112,10 @@ class FormularioUsuario(FormularioModelo):
         actual = self.instance.sede_id if self.instance.pk else None
         self.fields["sede"].queryset = solo_activos_o_actual(Sede.objects.all(), actual)
         self.fields["sede"].empty_label = "Sin sede (Administrador o Compras)"
-        self.fields["sede"].help_text = "Obligatoria para Vendedor y Almacenero (RN14)."
+        self.fields["sede"].help_text = "Solo Vendedor y Almacenero trabajan en una sede. Administrador y Compras ven todas."
+        # La pantalla desactiva la sede cuando el rol no la usa (static/js/phantom.js).
+        self.fields["sede"].widget.attrs.update({"data-sede-segun-rol": "VENDEDOR,ALMACENERO",
+                                                 "data-campo-rol": self["rol"].id_for_label})
 
 
 class FormularioModificarUsuario(FormularioUsuario):

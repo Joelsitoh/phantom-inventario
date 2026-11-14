@@ -6,7 +6,7 @@ Lista de control para la defensa (PLAN_SISTEMA sección 10). Cada fila dice **c�
 .venv\Scripts\python manage.py test
 ```
 
-Resultado al cerrar E11 (13/11/2026): **160 pruebas en verde** sobre PostgreSQL 17.
+Resultado tras la revisión completa (13/11/2026): **165 pruebas en verde** sobre PostgreSQL 17.
 
 | RNF | Qué pide | Cómo se cumple | Cómo se demuestra |
 |---|---|---|---|

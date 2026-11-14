@@ -27,8 +27,8 @@ class FormularioClienteVenta(ConErroresMarcados, forms.Form):
     """Bloque «Cliente» de i_RegistrarVenta (paso 5)."""
 
     tipo_documento = forms.ChoiceField(label="Tipo de documento", choices=TipoDocumento.choices,
-                                       widget=forms.Select(attrs={"class": "form-select"}))
+                                       widget=forms.Select(attrs={"class": "form-select", "data-se-lleva": ""}))
     numero_documento = forms.CharField(label="N.° de documento", max_length=15, required=False,
-                                       widget=forms.TextInput(attrs={"class": "form-control", "autocomplete": "off"}))
+                                       widget=forms.TextInput(attrs={"class": "form-control", "autocomplete": "off", "data-se-lleva": ""}))
     nombre = forms.CharField(label="Nombre o razón social", max_length=150, required=False,
-                             widget=forms.TextInput(attrs={"class": "form-control", "autocomplete": "off"}))
+                             widget=forms.TextInput(attrs={"class": "form-control", "autocomplete": "off", "data-se-lleva": ""}))

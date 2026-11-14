@@ -108,6 +108,18 @@ class Cus12RegistrarVentaTest(BaseVenta):
         self.assertEqual([l["producto"] for l in respuesta.context["detalle"]], [self.mochila])
         self.assertEqual(respuesta.context["total"], Decimal("129.90"))
 
+    def test_cus12_lo_escrito_del_cliente_no_se_pierde_al_agregar_o_quitar(self):
+        cliente = {"tipo_documento": "DNI", "numero_documento": "45678912", "nombre": "Rosa Medina"}
+        self.agregar("7750000000062", 1, **cliente)
+        respuesta = self.client.post(reverse("ventas:venta_quitar", args=[self.kart.pk]), cliente, follow=True)
+        inicial = respuesta.context["form_cliente"].initial
+        self.assertEqual((inicial["numero_documento"], inicial["nombre"]), ("45678912", "Rosa Medina"))
+        # si cambia el documento de un cliente ya encontrado, deja de ser «registrado»
+        self.client.post(U["venta_cliente"], {"tipo_documento": "DNI", "numero_documento": "72345678"})
+        respuesta = self.agregar("7750000000208", 1, tipo_documento="DNI", numero_documento="11111111", nombre="")
+        self.assertFalse(respuesta.context["cliente"]["existe"])
+        self.assertEqual(respuesta.context["form_cliente"].initial["nombre"], "")
+
     def test_cus12_fa52_cancelar_venta_no_registra_nada(self):
         self.agregar("7750000000062", 2)
         respuesta = self.client.post(U["venta_cancelar"], follow=True)
