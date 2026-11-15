@@ -363,6 +363,15 @@ body {
 }
 .campo-con-icono .form-control { padding-left: 2.3rem; }
 .campo-con-icono:focus-within > i { color: var(--ph-violeta); }
+.campo-clave .form-control { padding-right: 2.9rem; }
+.btn-ver-clave {
+  position: absolute; right: .3rem; top: 50%; transform: translateY(-50%);
+  display: grid; place-items: center; width: 2.3rem; height: 2.3rem;
+  border: 0; border-radius: var(--ph-radio-sm); background: transparent; color: var(--ph-texto-3);
+  transition: color var(--ph-rapido) ease, background-color var(--ph-rapido) ease;
+}
+.btn-ver-clave:hover { color: var(--ph-violeta); background: var(--ph-violeta-suave); }
+.btn-ver-clave[aria-pressed="true"] { color: var(--ph-violeta); }
 
 /* ----- Tablas de datos --------------------------------------------------- */
 .resumen-tabla { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem 1.5rem; margin-bottom: .6rem; }
@@ -711,7 +720,7 @@ fieldset.campo legend { float: none; width: auto; font-size: .9rem; }
 }
 .login-marca .marca { position: relative; z-index: 1; }
 .login-marca .marca-fantasma { animation: flotar 4.5s ease-in-out infinite; }
-.login-descripcion { position: relative; z-index: 1; max-width: 26ch; margin: 0; font-size: 1.12rem; line-height: 1.5; color: rgba(255, 255, 255, .72); }
+.login-descripcion { position: relative; z-index: 1; max-width: 26ch; margin: 0; font-size: 1.12rem; letter-spacing: .01em; line-height: 1.5; color: rgba(255, 255, 255, .72); }
 .login-panel { display: flex; align-items: center; justify-content: center; padding: 3rem 1.25rem; }
 .login-formulario { width: 100%; max-width: 380px; animation: aparecer var(--ph-lento) var(--ph-salida) both; }
 .login-formulario .titulo { margin-bottom: .1rem; }

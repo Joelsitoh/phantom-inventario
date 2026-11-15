@@ -5,7 +5,7 @@
 <div class="login">
   <section class="login-marca">
     {% include "marca.html" with clase="marca-xl" %}
-    <p class="login-descripcion">Stock por sede, ventas, compras y transferencias de la cadena en un solo lugar.</p>
+    <p class="login-descripcion">Sistema de gestión de inventario</p>
   </section>
 
   <section class="login-panel" aria-labelledby="titulo-login">
@@ -25,12 +25,17 @@
         {% csrf_token %}
         <div class="campo">
           <label for="{{ form.username.id_for_label }}" class="form-label">{{ form.username.label }}</label>
-          {{ form.username }}
+          <div class="campo-con-icono"><i class="bi bi-person-fill" aria-hidden="true"></i>{{ form.username }}</div>
           {% for e in form.username.errors %}<p class="campo-error">{{ e }}</p>{% endfor %}
         </div>
         <div class="campo">
           <label for="{{ form.password.id_for_label }}" class="form-label">{{ form.password.label }}</label>
-          {{ form.password }}
+          <div class="campo-con-icono campo-clave">
+            <i class="bi bi-lock-fill" aria-hidden="true"></i>{{ form.password }}
+            <button type="button" class="btn-ver-clave" data-ver-clave aria-label="Mostrar contraseña" aria-pressed="false" hidden>
+              <i class="bi bi-eye" aria-hidden="true"></i>
+            </button>
+          </div>
           {% for e in form.password.errors %}<p class="campo-error">{{ e }}</p>{% endfor %}
         </div>
         <input type="hidden" name="next" value="{{ next }}">

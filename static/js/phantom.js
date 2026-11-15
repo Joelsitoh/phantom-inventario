@@ -92,6 +92,26 @@
     tabla.addEventListener("input", recalcular);
   });
 
+  /* Ojo de la contraseña: muestra u oculta lo escrito. Sin JavaScript el botón no aparece. */
+  document.querySelectorAll("[data-ver-clave]").forEach(function (boton) {
+    var campo = boton.parentElement.querySelector("input");
+    var icono = boton.querySelector("i");
+    if (!campo) return;
+    boton.hidden = false;
+    function poner(visible) {
+      campo.type = visible ? "text" : "password";
+      boton.setAttribute("aria-pressed", visible ? "true" : "false");
+      boton.setAttribute("aria-label", visible ? "Ocultar contraseña" : "Mostrar contraseña");
+      icono.className = visible ? "bi bi-eye-slash" : "bi bi-eye";
+    }
+    boton.addEventListener("click", function () {
+      poner(campo.type === "password");
+      campo.focus();
+    });
+    /* Al enviar vuelve a ocultarse, para que no quede a la vista mientras carga. */
+    if (campo.form) campo.form.addEventListener("submit", function () { poner(false); });
+  });
+
   /* Si el usuario vuelve con el botón «atrás», el botón no debe quedarse cargando. */
   window.addEventListener("pageshow", function (evento) {
     if (!evento.persisted) return;
