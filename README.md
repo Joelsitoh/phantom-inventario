@@ -1,4 +1,4 @@
-# PHANTOM – Sistema de Gestión de Inventario
+# PHANTOM - Sistema de Gestión de Inventario
 
 Aplicación web para la cadena de tiendas Phantom (videojuegos, consolas, accesorios y coleccionables), con stock por sede y 4 roles: Administrador, Vendedor, Almacenero y Encargado de Compras.
 
