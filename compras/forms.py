@@ -6,6 +6,7 @@ from django import forms
 
 from core.forms import ConErroresMarcados, FormularioModelo
 from core.models import Sede
+from core.validaciones import CANTIDAD_MAXIMA, MONTO_MAXIMO, MSJ_CANTIDAD
 
 from .models import EstadoOrden, Proveedor
 
@@ -28,8 +29,8 @@ class FormularioSolicitud(ConErroresMarcados, forms.Form):
     """CUS15: cantidad a pedir (el producto se elige antes)."""
 
     cantidad = forms.IntegerField(
-        label="Cantidad a solicitar", min_value=1,
-        error_messages={"min_value": "La cantidad debe ser mayor que cero.", "invalid": "Ingrese un número entero."},
+        label="Cantidad a solicitar", min_value=1, max_value=CANTIDAD_MAXIMA,
+        error_messages={"min_value": "La cantidad debe ser mayor que cero.", "max_value": MSJ_CANTIDAD, "invalid": "Ingrese un número entero."},
         widget=forms.NumberInput(attrs={"class": "form-control", "min": "1", "step": "1", "inputmode": "numeric"}),
     )
 
@@ -52,13 +53,14 @@ class FormularioProductoOrden(ConErroresMarcados, forms.Form):
                             error_messages={"required": "Escriba el código o parte del nombre."},
                             widget=forms.TextInput(attrs={"class": "form-control", "autocomplete": "off",
                                                           "placeholder": "Código o parte del nombre"}))
-    cantidad = forms.IntegerField(label="Cantidad", min_value=1,
-                                  error_messages={"min_value": "La cantidad debe ser mayor que cero.",
+    cantidad = forms.IntegerField(label="Cantidad", min_value=1, max_value=CANTIDAD_MAXIMA,
+                                  error_messages={"min_value": "La cantidad debe ser mayor que cero.", "max_value": MSJ_CANTIDAD,
                                                   "invalid": "Ingrese un número entero."},
                                   widget=forms.NumberInput(attrs={"class": "form-control", "min": "1", "step": "1"}))
     costo = forms.DecimalField(label="Costo unitario (S/)", required=False, max_digits=10, decimal_places=2,
-                               min_value=Decimal("0.01"),
-                               error_messages={"min_value": "El costo unitario debe ser mayor que 0."},
+                               min_value=Decimal("0.01"), max_value=MONTO_MAXIMO,
+                               error_messages={"min_value": "El costo unitario debe ser mayor que 0.",
+                                               "max_value": "El costo unitario no puede ser mayor que S/ 99,999.99."},
                                help_text="Vacío = el costo registrado del producto.",
                                widget=forms.NumberInput(attrs={"class": "form-control", "min": "0.01", "step": "0.01"}))
 

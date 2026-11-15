@@ -5,6 +5,7 @@ from decimal import Decimal
 from django import forms
 
 from core.forms import FormularioModelo, solo_activos_o_actual
+from core.validaciones import CANTIDAD_MAXIMA, MONTO_MAXIMO, MSJ_MONTO
 
 from .models import Categoria, Producto
 
@@ -20,15 +21,17 @@ class FormularioProducto(FormularioModelo):
     """i_RegistrarProducto (CUS05)."""
 
     precio_venta = forms.DecimalField(
-        label="Precio de venta (S/)", max_digits=10, decimal_places=2, min_value=Decimal("0.01"),
-        error_messages={"min_value": "El precio de venta debe ser mayor que 0."},
+        label="Precio de venta (S/)", max_digits=10, decimal_places=2, min_value=Decimal("0.01"), max_value=MONTO_MAXIMO,
+        error_messages={"min_value": "El precio de venta debe ser mayor que 0.", "max_value": MSJ_MONTO},
     )
     costo = forms.DecimalField(
-        label="Costo (S/)", max_digits=10, decimal_places=2, min_value=Decimal("0"),
-        error_messages={"min_value": "El costo no puede ser negativo."},
+        label="Costo (S/)", max_digits=10, decimal_places=2, min_value=Decimal("0"), max_value=MONTO_MAXIMO,
+        error_messages={"min_value": "El costo no puede ser negativo.", "max_value": MSJ_MONTO},
     )
     stock_minimo = forms.IntegerField(
-        label="Stock mínimo", min_value=0, error_messages={"min_value": "El stock mínimo no puede ser negativo."},
+        label="Stock mínimo", min_value=0, max_value=CANTIDAD_MAXIMA,
+        error_messages={"min_value": "El stock mínimo no puede ser negativo.",
+                        "max_value": f"El stock mínimo no puede ser mayor que {CANTIDAD_MAXIMA}."},
         help_text="Cuando el stock de una sede llegue a este número, se mostrará la alerta.",
     )
 

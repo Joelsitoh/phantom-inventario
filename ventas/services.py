@@ -19,6 +19,7 @@ from django.db import transaction
 
 from catalogo.models import Producto
 from core.errores import DatosNoValidos, StockInsuficiente
+from core.validaciones import validar_cantidad, validar_total
 from inventario.models import ProductoSede, TipoMovimiento
 from inventario.services import actualizar_stock, buscar_producto, verificar_stock
 
@@ -58,8 +59,7 @@ def agregar_al_borrador(borrador, producto, cantidad, sede):
     """
     if producto is None or not producto.activo:
         raise DatosNoValidos("Producto no encontrado.", campo="texto")                  # flujo alterno 4.1
-    if not isinstance(cantidad, int) or isinstance(cantidad, bool) or cantidad <= 0:
-        raise DatosNoValidos("La cantidad debe ser un número entero mayor que cero.", campo="cantidad")
+    validar_cantidad(cantidad)
     ya_en_venta = _cantidad_en_borrador(borrador, producto.pk)
     disponible, alcanza = verificar_stock(producto, sede, ya_en_venta + cantidad)
     if not alcanza:
@@ -197,7 +197,7 @@ def registrar_venta(vendedor, datos_cliente, items):
                             "subtotal": producto.precio_venta * cantidad})
 
         comprobante = ComprobanteVenta.objects.create(cliente=cliente, vendedor=vendedor, sede=sede,
-                                                      total=calcular_total(detalle))
+                                                      total=validar_total(calcular_total(detalle)))
         DetalleComprobante.objects.bulk_create([
             DetalleComprobante(comprobante=comprobante, producto=l["producto"], cantidad=l["cantidad"],
                                precio_unitario=l["precio_unitario"], subtotal=l["subtotal"]) for l in detalle

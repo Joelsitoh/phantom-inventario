@@ -48,13 +48,17 @@ Abrir http://127.0.0.1:8000/ en el navegador. Para detenerlo: `Ctrl + C`.
 
 Todos tienen la contraseña **`Phantom.2026`** (solo para pruebas; se crean con `cargar_datos_demo`).
 
-| Usuario | Rol | Sede |
-|---|---|---|
-| `admin` | Administrador | Todas |
-| `compras` | Encargado de Compras | Todas |
-| `vendedor.tru` · `almacen.tru` | Vendedor · Almacenero | Phantom Trujillo |
-| `vendedor.cix` · `almacen.cix` | Vendedor · Almacenero | Phantom Chiclayo |
-| `vendedor.piu` · `almacen.piu` | Vendedor · Almacenero | Phantom Piura |
+| Usuario | Persona | Rol | Sede |
+|---|---|---|---|
+| `asalazar` | Andrea Salazar Ruiz | Administrador | Todas |
+| `cmendoza` | Carlos Mendoza Paz | Encargado de Compras | Todas |
+| `vrios` · `lvega` | Valeria Ríos · Luis Vega | Vendedor · Almacenero | Phantom Trujillo |
+| `mchavez` · `jquispe` | María Chávez · Jorge Quispe | Vendedor · Almacenero | Phantom Chiclayo |
+| `sramos` · `dflores` | Sofía Ramos · Diego Flores | Vendedor · Almacenero | Phantom Piura |
+| `rparedes` · `lcampos` | Renzo Paredes · Lucía Campos | Vendedor · Almacenero | Phantom Jockey Plaza (Lima) |
+| `ktorres` · `gnunez` | Kevin Torres · Gabriela Núñez | Vendedor · Almacenero | Phantom Plaza Norte (Lima) |
+
+Cada persona tiene su propio usuario (inicial del nombre + primer apellido, sin tildes) para que el sistema sepa quién hizo cada venta o movimiento. Si se repite, se agrega la inicial del segundo apellido. Al iniciar sesión no importan las mayúsculas del usuario; la contraseña sí debe ser exacta. Lima tiene dos tiendas: cada tienda es una sede con su propio almacén.
 
 **Panel técnico `/admin`** (no forma parte del sistema; solo para soporte): crear un superusuario con
 ```bash
@@ -100,6 +104,7 @@ El archivo `.env` y la carpeta `.venv/` **no se suben** (están en `.gitignore`)
 
 | Archivo | Para qué sirve |
 |---|---|
+| `docs/pruebas.md` | Las pruebas por tipo (caja negra, valores límite, negativas, reglas de negocio, seguridad…) y el recorrido manual. |
 | `docs/requisitos_no_funcionales.md` | Cada RNF con cómo se cumple y la prueba que lo demuestra (defensa). |
 | `docs/mapa_navegacion.md` | Mapa de pantallas por rol (sección 3.4 Interfaces). |
 | `docs/diseno/` | Referencias del rediseño visual (logo y patrón a evitar). |

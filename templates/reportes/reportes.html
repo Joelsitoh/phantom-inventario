@@ -72,7 +72,7 @@
                 <td class="celda-codigo">{{ fila.codigo }}</td>
                 <td class="celda-principal">{{ fila.producto }}</td>
                 <td>{{ fila.categoria }}</td>
-                <td class="sin-salto">{{ fila.sede }}</td>
+                <td>{{ fila.sede }}</td>
                 <td class="num celda-total">{{ fila.stock }}</td>
                 {% if reporte.tipo == "MINIMO" %}<td class="num texto-tenue">{{ fila.minimo }}</td><td class="num negativo">{{ fila.faltante }}</td>{% endif %}
                 {% if reporte.tipo == "VALORIZADO" %}<td class="num">{{ fila.costo|soles }}</td><td class="num celda-total">{{ fila.valor|soles }}</td>{% endif %}

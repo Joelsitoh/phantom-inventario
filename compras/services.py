@@ -16,6 +16,7 @@ from catalogo.models import Producto
 from core.errores import DatosNoValidos, ErrorDeNegocio
 from core.models import Sede
 from core.services import filtrar_por_estado
+from core.validaciones import MONTO_MAXIMO, validar_cantidad, validar_total
 
 from .models import (
     DetalleNotaRecepcion, DetalleOrdenCompra, EstadoOrden, EstadoSolicitud, NotaRecepcion, OrdenCompra, Proveedor,
@@ -26,8 +27,8 @@ from .models import (
 def listar_proveedores(texto="", estado="todos"):
     proveedores = Proveedor.objects.all()
     if texto:
-        proveedores = proveedores.filter(Q(ruc__icontains=texto) | Q(razon_social__icontains=texto)
-                                         | Q(contacto__icontains=texto))
+        proveedores = proveedores.filter(Q(ruc__unaccent__icontains=texto) | Q(razon_social__unaccent__icontains=texto)
+                                         | Q(contacto__unaccent__icontains=texto))
     return filtrar_por_estado(proveedores, estado)
 
 
@@ -102,8 +103,7 @@ def registrar_solicitud(almacenero, producto, cantidad):
         raise DatosNoValidos("Solo un almacenero con sede asignada puede registrar solicitudes.")
     if producto is None or not producto.activo:
         raise DatosNoValidos("Seleccione un producto activo.", campo="producto")
-    if not isinstance(cantidad, int) or isinstance(cantidad, bool) or cantidad <= 0:
-        raise DatosNoValidos("La cantidad debe ser un número entero mayor que cero.", campo="cantidad")
+    validar_cantidad(cantidad)
     with transaction.atomic():
         existente = solicitud_pendiente(producto, sede)
         if existente:
@@ -133,11 +133,15 @@ def obtener_solicitudes_pendientes(sede):
 
 def _costo(valor, campo="costo"):
     try:
-        costo = Decimal(str(valor)).quantize(Decimal("0.01"))
+        costo = Decimal(str(valor).strip()).quantize(Decimal("0.01"))
+        if not costo.is_finite():       # «nan» o «infinity» no son números
+            raise InvalidOperation
     except (InvalidOperation, TypeError, ValueError):
         raise DatosNoValidos("Ingrese un costo unitario válido.", campo=campo)
     if costo <= 0:
         raise DatosNoValidos("El costo unitario debe ser mayor que 0.", campo=campo)    # flujo alterno 8.1
+    if costo > MONTO_MAXIMO:
+        raise DatosNoValidos("El costo unitario no puede ser mayor que S/ 99,999.99.", campo=campo)
     return costo
 
 
@@ -187,8 +191,7 @@ def agregar_producto_directo(borrador, producto, cantidad, costo):
     """Bloque «Agregar producto directo» (también cuando no hay solicitudes, flujo alterno 4.1)."""
     if producto is None or not producto.activo:
         raise DatosNoValidos("Producto no encontrado.", campo="texto")
-    if not isinstance(cantidad, int) or isinstance(cantidad, bool) or cantidad <= 0:
-        raise DatosNoValidos("La cantidad debe ser un número entero mayor que cero.", campo="cantidad")  # 8.1
+    validar_cantidad(cantidad)  # 8.1
     _sumar_item(borrador, producto, cantidad, _costo(costo))
 
 
@@ -208,6 +211,7 @@ def actualizar_cantidades(borrador, cambios):
                 raise DatosNoValidos("Las cantidades deben ser números enteros mayores que cero.")
             if cantidad <= 0:
                 raise DatosNoValidos("Las cantidades deben ser números enteros mayores que cero.")   # 8.1
+            validar_cantidad(cantidad)
             item["cantidad"], item["costo"] = cantidad, str(_costo(costo))
 
 
@@ -262,7 +266,7 @@ def generar_orden(encargado, proveedor, sede, items):
                                      "Quítela de la orden.")
 
         orden = OrdenCompra.objects.create(proveedor=proveedor, sede_destino=sede, encargado=encargado,
-                                           total=calcular_total(lineas), estado=EstadoOrden.EMITIDA)
+                                           total=validar_total(calcular_total(lineas)), estado=EstadoOrden.EMITIDA)
         DetalleOrdenCompra.objects.bulk_create([
             DetalleOrdenCompra(orden=orden, producto=l["producto"], cantidad=l["cantidad"],
                                costo_unitario=l["costo_unitario"], subtotal=l["subtotal"]) for l in lineas
@@ -281,7 +285,7 @@ def generar_orden(encargado, proveedor, sede, items):
 def listar_ordenes(texto="", estado="", proveedor=None, sede=None):
     ordenes = OrdenCompra.objects.select_related("proveedor", "sede_destino", "encargado")
     if texto:
-        ordenes = ordenes.filter(Q(numero__icontains=texto) | Q(proveedor__razon_social__icontains=texto))
+        ordenes = ordenes.filter(Q(numero__unaccent__icontains=texto) | Q(proveedor__razon_social__unaccent__icontains=texto))
     if estado in EstadoOrden.values:
         ordenes = ordenes.filter(estado=estado)
     if proveedor is not None:

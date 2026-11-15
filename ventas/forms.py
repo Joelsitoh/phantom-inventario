@@ -3,6 +3,7 @@
 from django import forms
 
 from core.forms import ConErroresMarcados
+from core.validaciones import CANTIDAD_MAXIMA, MSJ_CANTIDAD
 
 from .models import TipoDocumento
 
@@ -17,8 +18,8 @@ class FormularioAgregarProducto(ConErroresMarcados, forms.Form):
                                       "placeholder": "Escanea el código o escribe parte del nombre"}),
     )
     cantidad = forms.IntegerField(
-        label="Cantidad", min_value=1, initial=1,
-        error_messages={"min_value": "La cantidad debe ser mayor que cero.", "invalid": "Ingrese un número entero."},
+        label="Cantidad", min_value=1, max_value=CANTIDAD_MAXIMA, initial=1,
+        error_messages={"min_value": "La cantidad debe ser mayor que cero.", "max_value": MSJ_CANTIDAD, "invalid": "Ingrese un número entero."},
         widget=forms.NumberInput(attrs={"class": "form-control", "min": "1", "step": "1", "inputmode": "numeric"}),
     )
 

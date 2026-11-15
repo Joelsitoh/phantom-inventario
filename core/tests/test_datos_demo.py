@@ -6,7 +6,7 @@ from django.contrib.auth import authenticate
 from django.core.management import call_command
 from django.test import TestCase
 
-from core.management.commands.cargar_datos_demo import CLAVE_DEMO, USUARIOS
+from core.management.commands.cargar_datos_demo import CLAVE_DEMO, SEDES, USUARIOS
 from core.models import Rol, Sede, Usuario
 
 
@@ -14,7 +14,8 @@ class DatosDemoTest(TestCase):
     def test_carga_dos_veces_sin_duplicar(self):
         call_command("cargar_datos_demo", stdout=StringIO())
         call_command("cargar_datos_demo", stdout=StringIO())
-        self.assertEqual(Sede.objects.count(), 3)
+        self.assertEqual(Sede.objects.count(), len(SEDES))
+        self.assertEqual(Sede.objects.filter(ciudad="Lima").count(), 2)   # varias tiendas en una ciudad
         self.assertEqual(Usuario.objects.count(), len(USUARIOS))
         self.assertEqual(set(Usuario.objects.values_list("rol", flat=True)), set(Rol.values))
 
@@ -23,6 +24,15 @@ class DatosDemoTest(TestCase):
         for username, *_ in USUARIOS:
             with self.subTest(usuario=username):
                 self.assertIsNotNone(authenticate(username=username, password=CLAVE_DEMO))
+
+
+    def test_usuarios_por_persona_y_renombra_los_antiguos_sin_perder_nada(self):
+        antiguo = Usuario.objects.create_user("admin", password="x", first_name="Andrea", last_name="Salazar Ruiz",
+                                              dni="70000001", rol=Rol.ADMINISTRADOR)
+        call_command("cargar_datos_demo", stdout=StringIO())
+        antiguo.refresh_from_db()
+        self.assertEqual(antiguo.username, "asalazar")           # el mismo registro, con su historial
+        self.assertFalse(Usuario.objects.filter(username__in=["admin", "compras", "vendedor.tru"]).exists())
 
 
 class DatosDemoInventarioTest(TestCase):
@@ -35,7 +45,7 @@ class DatosDemoInventarioTest(TestCase):
         movimientos = MovimientoInventario.objects.count()
         call_command("cargar_datos_demo", stdout=StringIO())
         self.assertEqual(Producto.objects.count(), len(PRODUCTOS))
-        self.assertEqual(ProductoSede.objects.count(), len(PRODUCTOS) * 3)  # stock 0 o más en cada sede
+        self.assertEqual(ProductoSede.objects.count(), len(PRODUCTOS) * 5)  # stock 0 o más en cada sede
         self.assertEqual(MovimientoInventario.objects.count(), movimientos)  # la 2.a vez no repite el inventario inicial
         self.assertTrue(all(m.motivo == "INVENTARIO_INICIAL" for m in MovimientoInventario.objects.all()))
         # Hay productos en stock mínimo para poder demostrar alertas (PLAN 9).

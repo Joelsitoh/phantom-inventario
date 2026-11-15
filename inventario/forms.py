@@ -4,6 +4,7 @@ from django import forms
 
 from catalogo.models import Categoria
 from core.forms import ConErroresMarcados
+from core.validaciones import CANTIDAD_MAXIMA, MSJ_CANTIDAD
 
 
 class FormularioConsultaStock(forms.Form):
@@ -35,8 +36,8 @@ class FormularioAjuste(ConErroresMarcados, forms.Form):
 
     tipo = forms.ChoiceField(label="Tipo de ajuste", widget=forms.RadioSelect)
     cantidad = forms.IntegerField(
-        label="Cantidad", min_value=1,
-        error_messages={"min_value": "La cantidad debe ser mayor que cero.", "invalid": "Ingrese un número entero."},
+        label="Cantidad", min_value=1, max_value=CANTIDAD_MAXIMA,
+        error_messages={"min_value": "La cantidad debe ser mayor que cero.", "max_value": MSJ_CANTIDAD, "invalid": "Ingrese un número entero."},
         widget=forms.NumberInput(attrs={"class": "form-control", "min": "1", "step": "1", "inputmode": "numeric"}),
     )
     motivo = forms.ChoiceField(label="Motivo", widget=forms.Select(attrs={"class": "form-select"}))
@@ -80,8 +81,8 @@ class FormularioProductoTransferencia(ConErroresMarcados, forms.Form):
                             error_messages={"required": "Escanee el código o escriba parte del nombre."},
                             widget=forms.TextInput(attrs={"class": "form-control", "autocomplete": "off", "autofocus": True,
                                                           "placeholder": "Escanea el código o escribe parte del nombre"}))
-    cantidad = forms.IntegerField(label="Cantidad", min_value=1, initial=1,
-                                  error_messages={"min_value": "La cantidad debe ser mayor que cero.",
+    cantidad = forms.IntegerField(label="Cantidad", min_value=1, max_value=CANTIDAD_MAXIMA, initial=1,
+                                  error_messages={"min_value": "La cantidad debe ser mayor que cero.", "max_value": MSJ_CANTIDAD,
                                                   "invalid": "Ingrese un número entero."},
                                   widget=forms.NumberInput(attrs={"class": "form-control", "min": "1", "step": "1"}))
 

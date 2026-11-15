@@ -49,6 +49,11 @@ class Sede(models.Model):
     def __str__(self):
         return self.nombre
 
+    @property
+    def nombre_corto(self):
+        """Para columnas angostas: «Phantom Jockey Plaza» → «Jockey Plaza» (todas las sedes son Phantom)."""
+        return self.nombre.removeprefix("Phantom ").strip() or self.nombre
+
 
 class Rol(models.TextChoices):
     ADMINISTRADOR = "ADMINISTRADOR", "Administrador"

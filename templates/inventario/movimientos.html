@@ -67,7 +67,7 @@
               <td class="celda-fecha">{{ m.fecha_hora|date:"d/m/Y" }}<span>{{ m.fecha_hora|date:"H:i" }}</span></td>
               <td><span class="tipo-movimiento {% if fila.entrada %}tipo-entrada{% else %}tipo-salida{% endif %}"><i class="bi {% if fila.entrada %}bi-arrow-down-left{% else %}bi-arrow-up-right{% endif %}" aria-hidden="true"></i>{{ m.get_tipo_display }}</span></td>
               <td class="col-producto"><span class="celda-producto">{{ m.producto.nombre }}</span><span class="celda-detalle celda-codigo">{{ m.producto.codigo }}</span></td>
-              {% if ve_todas %}<td>{{ m.sede }}</td>{% endif %}
+              {% if ve_todas %}<td title="{{ m.sede }}">{{ m.sede.nombre_corto }}</td>{% endif %}
               <td class="num cantidad-movimiento {% if fila.entrada %}positivo{% else %}negativo{% endif %}">{% if fila.entrada %}+{% else %}−{% endif %}{{ m.cantidad }}</td>
               <td class="num celda-total">{{ m.stock_resultante }}</td>
               <td>{{ m.get_motivo_display|default:"" }}</td>

@@ -389,7 +389,13 @@ body {
 .tabla tbody tr:hover { background: #faf8ff; }
 .tabla .num { text-align: right; white-space: nowrap; width: 1%; }   /* columnas de números: solo lo necesario */
 .tabla .col-producto { min-width: 13rem; }
-.tabla th.col-sede { white-space: normal; min-width: 6.5rem; }
+.tabla th.col-sede { white-space: normal; min-width: 5rem; }
+/* Columnas que se esconden en laptops (desde 1440 px se ven); su dato pasa a la línea de detalle. */
+.solo-sin-categoria { display: none; }
+@media (max-width: 1439.98px) {
+  .tabla .col-opcional { display: none; }
+  .solo-sin-categoria { display: inline; }
+}
 .texto-tenue { color: var(--ph-texto-3); }
 .celda-codigo { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: .82rem; color: var(--ph-texto-2); white-space: nowrap; }
 .celda-producto { display: block; font-weight: 600; }

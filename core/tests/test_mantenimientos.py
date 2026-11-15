@@ -62,6 +62,10 @@ class Cus02UsuariosTest(TestCase):
     def test_cus02_datos_repetidos_y_contrasenas(self):
         casos = [
             ({"username": self.admin.username.upper()}, "username"),
+            ({"username": "rosa paredes"}, "username"),      # con espacio
+            ({"username": "rpáredes"}, "username"),          # con tilde
+            ({"username": "rp"}, "username"),                # muy corto (mínimo 3)
+            ({"username": "r" * 31}, "username"),            # muy largo (máximo 30)
             ({"dni": self.admin.dni}, "dni"),
             ({"dni": "123"}, "dni"),
             ({"confirmacion": "otra"}, "confirmacion"),

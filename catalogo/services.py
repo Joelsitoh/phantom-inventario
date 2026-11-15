@@ -7,6 +7,7 @@ from django.db.models import Q
 
 from core.errores import DatosNoValidos
 from core.services import filtrar_por_estado
+from core.validaciones import CANTIDAD_MAXIMA, MONTO_MAXIMO
 from inventario.services import asegurar_existencias_de_producto
 
 from .models import Categoria, Plataforma, Producto
@@ -21,7 +22,7 @@ MENSAJE_CODIGO_REPETIDO = "El código ya está registrado."  # CUS05 flujo alter
 def listar_categorias(texto="", estado="todos"):
     categorias = Categoria.objects.all()
     if texto:
-        categorias = categorias.filter(Q(nombre__icontains=texto) | Q(descripcion__icontains=texto))
+        categorias = categorias.filter(Q(nombre__unaccent__icontains=texto) | Q(descripcion__unaccent__icontains=texto))
     return filtrar_por_estado(categorias, estado)
 
 
@@ -65,8 +66,8 @@ def listar_productos(texto="", estado="todos"):
     productos = Producto.objects.select_related("categoria")
     if texto:
         productos = productos.filter(
-            Q(codigo__icontains=texto) | Q(nombre__icontains=texto)
-            | Q(marca__icontains=texto) | Q(categoria__nombre__icontains=texto)
+            Q(codigo__unaccent__icontains=texto) | Q(nombre__unaccent__icontains=texto)
+            | Q(marca__unaccent__icontains=texto) | Q(categoria__nombre__unaccent__icontains=texto)
         )
     return filtrar_por_estado(productos, estado)
 
@@ -91,6 +92,11 @@ def _validar_datos_producto(datos, actual=None):
         raise DatosNoValidos("El costo no puede ser negativo.", campo="costo")
     if minimo is None or int(minimo) < 0:
         raise DatosNoValidos("El stock mínimo no puede ser negativo.", campo="stock_minimo")
+    if Decimal(precio) > MONTO_MAXIMO or Decimal(costo) > MONTO_MAXIMO:
+        campo = "precio_venta" if Decimal(precio) > MONTO_MAXIMO else "costo"
+        raise DatosNoValidos("El monto no puede ser mayor que S/ 99,999.99.", campo=campo)
+    if int(minimo) > CANTIDAD_MAXIMA:
+        raise DatosNoValidos(f"El stock mínimo no puede ser mayor que {CANTIDAD_MAXIMA}.", campo="stock_minimo")
     if Decimal(precio) < Decimal(costo):   # vender por debajo del costo casi siempre es un error de digitación
         raise DatosNoValidos("El precio de venta no puede ser menor que el costo.", campo="precio_venta")
 

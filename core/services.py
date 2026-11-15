@@ -3,6 +3,8 @@
 i_Principal, CUS02 Gestionar usuarios y CUS03 Gestionar sedes.
 """
 
+import re
+
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
@@ -44,7 +46,7 @@ def filtrar_por_estado(consulta, estado, campo="activo"):
 def listar_sedes(texto="", estado="todos"):
     sedes = Sede.objects.all()
     if texto:
-        sedes = sedes.filter(Q(codigo__icontains=texto) | Q(nombre__icontains=texto) | Q(ciudad__icontains=texto))
+        sedes = sedes.filter(Q(codigo__unaccent__icontains=texto) | Q(nombre__unaccent__icontains=texto) | Q(ciudad__unaccent__icontains=texto))
     return filtrar_por_estado(sedes, estado)
 
 
@@ -102,8 +104,8 @@ def cambiar_estado_sede(sede, activo, usuario):
 def listar_usuarios(texto="", estado="todos"):
     usuarios = Usuario.objects.select_related("sede")
     if texto:
-        usuarios = usuarios.filter(Q(username__icontains=texto) | Q(first_name__icontains=texto)
-                                   | Q(last_name__icontains=texto) | Q(dni__icontains=texto))
+        usuarios = usuarios.filter(Q(username__unaccent__icontains=texto) | Q(first_name__unaccent__icontains=texto)
+                                   | Q(last_name__unaccent__icontains=texto) | Q(dni__unaccent__icontains=texto))
     return filtrar_por_estado(usuarios, estado, campo="is_active")
 
 
@@ -145,9 +147,12 @@ def _validar_contrasena(contrasena, confirmacion, usuario, campo="contrasena"):
 
 def registrar_usuario(datos, usuario_actual):
     """CUS02: registra al usuario con una contraseña inicial (se guarda cifrada, RNF01)."""
-    username = (datos.get("username") or "").strip()
+    username = (datos.get("username") or "").strip().lower()
     if not username:
         raise DatosNoValidos("Ingrese el nombre de usuario.", campo="username")
+    if not re.fullmatch(r"[a-z0-9.]{3,30}", username):   # uno por persona: inicial del nombre + primer apellido
+        raise DatosNoValidos("Use de 3 a 30 letras sin tildes, números o punto, sin espacios. Ej.: asalazar.",
+                             campo="username")
     if Usuario.objects.filter(username__iexact=username).exists():
         raise DatosNoValidos("Ese nombre de usuario ya existe.", campo="username")
     dni, sede = _validar_datos_usuario(datos)

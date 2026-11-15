@@ -11,6 +11,7 @@ from django.db.models import F, Q
 from catalogo.models import Producto
 from core.errores import DatosNoValidos, ErrorDeNegocio, StockInsuficiente
 from core.models import Sede
+from core.validaciones import validar_cantidad
 
 from .models import (
     TIPOS_AJUSTE, TIPOS_ENTRADA, MotivoAjuste, MovimientoInventario, ProductoSede, TipoMovimiento,
@@ -46,7 +47,7 @@ def buscar_producto(texto):
     productos = Producto.objects.filter(activo=True).select_related("categoria")
     if not texto:
         return productos.none()
-    return productos.filter(Q(codigo__iexact=texto) | Q(nombre__icontains=texto))
+    return productos.filter(Q(codigo__iexact=texto) | Q(nombre__unaccent__icontains=texto))
 
 
 # ---------------------------------------------------------------------------
@@ -60,8 +61,7 @@ def actualizar_stock(producto, sede, cantidad, tipo, usuario, documento_referenc
     negativo y DatosNoValidos si los datos no tienen sentido. Si se llama dentro de otra
     transacción (una venta, una recepción...), un error deshace TODA la operación (RNF08).
     """
-    if not isinstance(cantidad, int) or isinstance(cantidad, bool) or cantidad <= 0:
-        raise DatosNoValidos("La cantidad debe ser un número entero mayor que cero.")
+    validar_cantidad(cantidad)
     if tipo not in TipoMovimiento.values:
         raise DatosNoValidos("Tipo de movimiento no válido.")
     if tipo in TIPOS_AJUSTE:
@@ -179,8 +179,7 @@ def registrar_ajuste(almacenero, producto, tipo, cantidad, motivo):
         raise DatosNoValidos("Seleccione un producto activo.", campo="producto")
     if tipo not in TIPOS_DE_AJUSTE:
         raise DatosNoValidos("Seleccione si el ajuste es positivo o negativo.", campo="tipo")
-    if not isinstance(cantidad, int) or isinstance(cantidad, bool) or cantidad <= 0:
-        raise DatosNoValidos("La cantidad debe ser un número entero mayor que cero.", campo="cantidad")
+    validar_cantidad(cantidad)
     if motivo not in MotivoAjuste.values:
         raise DatosNoValidos("Seleccione el motivo del ajuste.", campo="motivo")
     permitido = TIPO_PERMITIDO_POR_MOTIVO[motivo]
@@ -224,7 +223,7 @@ def consultar_movimientos(usuario, texto="", sede=None, tipo="", desde=None, has
     texto = (texto or "").strip()
     if texto:
         movimientos = movimientos.filter(
-            Q(producto__codigo__iexact=texto) | Q(producto__nombre__icontains=texto)
+            Q(producto__codigo__iexact=texto) | Q(producto__nombre__unaccent__icontains=texto)
             | Q(documento_referencia__iexact=texto)
         )
     if tipo:
@@ -307,8 +306,7 @@ def agregar_a_transferencia(borrador, producto, cantidad, sede_origen):
     """Pasos 4–5: c_VerificarStock en la sede de origen. Alterno 5.1 si no alcanza (se verifica la suma)."""
     if producto is None or not producto.activo:
         raise DatosNoValidos("Producto no encontrado.", campo="texto")
-    if not isinstance(cantidad, int) or isinstance(cantidad, bool) or cantidad <= 0:
-        raise DatosNoValidos("La cantidad debe ser un número entero mayor que cero.", campo="cantidad")
+    validar_cantidad(cantidad)
     ya = next((i["cantidad"] for i in borrador["items"] if i["producto_id"] == producto.pk), 0)
     disponible, alcanza = verificar_stock(producto, sede_origen, ya + cantidad)
     if not alcanza:                                                                                  # 5.1

@@ -38,11 +38,11 @@
         <tr>
           <th scope="col">Código</th>
           <th scope="col" class="col-producto">Producto</th>
-          <th scope="col">Categoría</th>
+          <th scope="col" class="col-opcional">Categoría</th>
           <th scope="col" class="num">Mínimo</th>
           {% for sede in sedes %}
-            <th scope="col" class="num col-sede{% if sede_propia and forloop.first %} col-propia{% endif %}">
-              {{ sede.nombre }}{% if sede_propia and forloop.first %}<span class="col-propia-etiqueta">tu sede</span>{% endif %}
+            <th scope="col" class="num col-sede{% if sede_propia and forloop.first %} col-propia{% endif %}" title="{{ sede.nombre }} ({{ sede.ciudad }})">
+              {{ sede.nombre_corto }}{% if sede_propia and forloop.first %}<span class="col-propia-etiqueta">tu sede</span>{% endif %}
             </th>
           {% endfor %}
           <th scope="col" class="num">Total</th>
@@ -54,9 +54,9 @@
             <td class="celda-codigo">{{ fila.producto.codigo }}</td>
             <td class="col-producto">
               <span class="celda-producto">{{ fila.producto.nombre }}</span>
-              <span class="celda-detalle">{{ fila.producto.get_plataforma_display }}, {{ fila.producto.marca }}</span>
+              <span class="celda-detalle">{{ fila.producto.get_plataforma_display }}, {{ fila.producto.marca }}<span class="solo-sin-categoria">, {{ fila.producto.categoria }}</span></span>
             </td>
-            <td>{{ fila.producto.categoria }}</td>
+            <td class="col-opcional">{{ fila.producto.categoria }}</td>
             <td class="num texto-tenue">{{ fila.producto.stock_minimo }}</td>
             {% for celda in fila.celdas %}
               <td class="num{% if sede_propia and forloop.first %} col-propia{% endif %}">
