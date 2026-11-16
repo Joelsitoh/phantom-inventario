@@ -10,7 +10,7 @@ from decimal import Decimal, InvalidOperation
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
 from django.db import IntegrityError, transaction
-from django.db.models import Q
+from django.db.models import F, Q
 
 from catalogo.models import Producto
 from core.errores import DatosNoValidos, ErrorDeNegocio
@@ -96,8 +96,29 @@ def solicitud_pendiente(producto, sede):
     return SolicitudReposicion.objects.filter(producto=producto, sede=sede, estado=EstadoSolicitud.PENDIENTE).first()
 
 
+ESTADOS_EN_CURSO = (EstadoOrden.EMITIDA, EstadoOrden.RECIBIDA_PARCIALMENTE)
+
+
+def ordenes_en_curso():
+    """Órdenes emitidas o recibidas en parte que aún traen algo: {(producto_id, sede_id): orden}.
+
+    Sirve para que las alertas digan «En orden OC-…» y no se vuelva a pedir lo que ya viene en camino.
+    """
+    detalles = (DetalleOrdenCompra.objects.filter(orden__estado__in=ESTADOS_EN_CURSO, cantidad_recibida__lt=F("cantidad"))
+                .select_related("orden").order_by("orden__numero"))
+    en_curso = {}
+    for d in detalles:
+        en_curso.setdefault((d.producto_id, d.orden.sede_destino_id), d.orden)
+    return en_curso
+
+
+def orden_en_curso(producto, sede):
+    return ordenes_en_curso().get((producto.pk, sede.pk))
+
+
 def registrar_solicitud(almacenero, producto, cantidad):
-    """CUS15: queda «Pendiente» con número SR-…. Regla: una sola solicitud pendiente por producto y sede."""
+    """CUS15: queda «Pendiente» con número SR-…. Reglas: una sola solicitud pendiente por producto y sede,
+    y no se pide lo que ya viene en una orden de compra en curso."""
     sede = getattr(almacenero, "sede", None)
     if sede is None:
         raise DatosNoValidos("Solo un almacenero con sede asignada puede registrar solicitudes.")
@@ -109,6 +130,10 @@ def registrar_solicitud(almacenero, producto, cantidad):
         if existente:
             raise DatosNoValidos(f"Ya hay una solicitud pendiente de «{producto.nombre}» en {sede}: {existente.numero}.",
                                  campo="cantidad")
+        en_camino = orden_en_curso(producto, sede)
+        if en_camino:
+            raise DatosNoValidos(f"«{producto.nombre}» ya viene en la orden de compra {en_camino.numero}. "
+                                 "Regístrelo en «Recepción de mercadería» cuando llegue.", campo="cantidad")
         solicitud = SolicitudReposicion.objects.create(sede=sede, producto=producto, cantidad_solicitada=cantidad,
                                                        solicitante=almacenero, estado=EstadoSolicitud.PENDIENTE)
         solicitud.asignar_numero()

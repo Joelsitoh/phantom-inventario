@@ -56,6 +56,34 @@ class Cus14AlertasTest(BaseCompras):
         self.assertEqual(respuesta.context["alertas"][0]["solicitud"], solicitud)
         self.assertNotContains(respuesta, "Solicitar reposición")
 
+    def orden_de_halo(self, cantidad=10):
+        solicitud = self.solicitud(self.alm_tru, self.halo, cantidad)
+        return services.generar_orden(self.compras, self.proveedor, self.trujillo,
+                                      [{"producto_id": self.halo.pk, "cantidad": cantidad, "costo": "100.00",
+                                        "solicitudes": [solicitud.pk]}])
+
+    def test_cus14_producto_que_ya_viene_en_una_orden_no_dice_sin_solicitar(self):
+        # La solicitud pasa a «Atendida» al generar la orden: la alerta debe decir que viene en esa orden.
+        orden = self.orden_de_halo()
+        self.client.force_login(self.alm_tru)
+        respuesta = self.client.get(reverse("inventario:alertas"))
+        alerta = respuesta.context["alertas"][0]
+        self.assertEqual((alerta["solicitud"], alerta["orden"]), (None, orden))
+        self.assertContains(respuesta, "En orden de compra")
+        self.assertContains(respuesta, orden.numero)
+        self.assertNotContains(respuesta, "Sin solicitar")
+        self.assertNotContains(respuesta, "Solicitar reposición")
+
+    def test_cus14_orden_anulada_ya_no_cuenta(self):
+        # Al anular, la solicitud vuelve a «Pendiente» (CUS18): la alerta muestra la solicitud, no la orden.
+        orden = self.orden_de_halo()
+        services.anular_orden(self.compras, orden)
+        self.assertIsNone(services.orden_en_curso(self.halo, self.trujillo))
+        self.client.force_login(self.alm_tru)
+        alerta = self.client.get(reverse("inventario:alertas")).context["alertas"][0]
+        self.assertIsNone(alerta["orden"])
+        self.assertEqual(alerta["solicitud"].estado, EstadoSolicitud.PENDIENTE)
+
 
 class Cus15SolicitudTest(BaseCompras):
     def test_cus15_registra_pendiente_con_numero(self):
@@ -66,6 +94,18 @@ class Cus15SolicitudTest(BaseCompras):
         self.assertEqual((solicitud.estado, solicitud.sede, solicitud.cantidad_solicitada, solicitud.solicitante),
                          (EstadoSolicitud.PENDIENTE, self.trujillo, 6, self.alm_tru))
         self.assertTrue(solicitud.numero.startswith("SR-"))
+
+    def test_cus15_no_pide_lo_que_ya_viene_en_una_orden(self):
+        solicitud = self.solicitud(self.alm_tru, self.halo, 10)
+        orden = services.generar_orden(self.compras, self.proveedor, self.trujillo,
+                                       [{"producto_id": self.halo.pk, "cantidad": 10, "costo": "100.00",
+                                         "solicitudes": [solicitud.pk]}])
+        self.client.force_login(self.alm_tru)
+        respuesta = self.client.post(U["solicitudes"], {"producto": self.halo.pk, "cantidad": 3})
+        self.assertIn(f"ya viene en la orden de compra {orden.numero}", respuesta.context["formulario"].errors["cantidad"][0])
+        self.assertEqual(SolicitudReposicion.objects.count(), 1)
+        # En otra sede sí se puede pedir: la orden es solo para Trujillo.
+        self.assertEqual(services.registrar_solicitud(self.alm_cix, self.halo, 3).sede, self.chiclayo)
 
     def test_cus15_no_duplica_pendiente_y_valida_cantidad(self):
         self.client.force_login(self.alm_tru)

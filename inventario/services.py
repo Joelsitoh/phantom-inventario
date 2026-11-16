@@ -262,9 +262,11 @@ def alertas_stock_minimo(usuario, sede=None):
     """CUS14: productos activos con stock menor o igual a su mínimo (misma regla que CUS10).
 
     Almacenero: solo su sede. Encargado de Compras: todas, o la que elija. Cada alerta indica si ya
-    hay una solicitud de reposición pendiente (para no pedir dos veces).
+    hay una solicitud de reposición pendiente o si el producto ya viene en una orden de compra en curso
+    (para no pedir dos veces).
     """
     from compras.models import EstadoSolicitud, SolicitudReposicion  # import aquí: compras depende de inventario
+    from compras.services import ordenes_en_curso
 
     filas = (ProductoSede.objects.filter(producto__activo=True, sede__activo=True, stock__lte=F("producto__stock_minimo"))
              .select_related("producto", "producto__categoria", "sede").order_by("sede__nombre", "producto__nombre"))
@@ -276,9 +278,11 @@ def alertas_stock_minimo(usuario, sede=None):
         (s.producto_id, s.sede_id): s
         for s in SolicitudReposicion.objects.filter(estado=EstadoSolicitud.PENDIENTE)
     }
+    en_curso = ordenes_en_curso()
     return [{"producto": f.producto, "sede": f.sede, "stock": f.stock, "minimo": f.producto.stock_minimo,
              "faltante": f.producto.stock_minimo - f.stock, "sugerido": cantidad_sugerida(f.stock, f.producto.stock_minimo),
-             "solicitud": pendientes.get((f.producto_id, f.sede_id))} for f in filas]
+             "solicitud": pendientes.get((f.producto_id, f.sede_id)),
+             "orden": en_curso.get((f.producto_id, f.sede_id))} for f in filas]
 
 
 # ---------------------------------------------------------------------------

@@ -50,13 +50,17 @@
             <td>
               {% if a.solicitud %}
                 <span class="estado estado-nuevo">Solicitada</span> <span class="celda-codigo">{{ a.solicitud.numero }}</span>
+              {% elif a.orden %}
+                <span class="estado estado-emitida">En orden de compra</span> <span class="celda-codigo">{{ a.orden.numero }}</span>
               {% else %}
                 <span class="estado estado-inactivo">Sin solicitar</span>
               {% endif %}
             </td>
             {% if es_almacenero %}
               <td class="col-acciones">
-                {% if not a.solicitud %}
+                {% if a.orden and not a.solicitud %}
+                  <span class="texto-tenue">Llega con la recepción</span>
+                {% elif not a.solicitud %}
                   <a href="{% url 'compras:solicitudes' %}?producto={{ a.producto.pk }}&cantidad={{ a.sugerido }}" class="btn btn-sm btn-secundario boton-texto"><i class="bi bi-clipboard-plus" aria-hidden="true"></i> Solicitar reposición</a>
                 {% endif %}
               </td>

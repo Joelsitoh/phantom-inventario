@@ -1,6 +1,6 @@
 # Pruebas del sistema PHANTOM, por tipo
 
-Resultado al 15/11/2026: **211 pruebas automáticas en verde** sobre PostgreSQL 17, más el recorrido manual en el navegador con los 4 roles.
+Resultado al 15/11/2026: **214 pruebas automáticas en verde** sobre PostgreSQL 17, más el recorrido manual en el navegador con los 4 roles.
 
 ```bash
 .venv\Scripts\python manage.py test                  # todas
@@ -20,7 +20,7 @@ Resultado al 15/11/2026: **211 pruebas automáticas en verde** sobre PostgreSQL 
 | **Integridad de la base de datos** (unitarias de modelo) | Restricciones UNIQUE y CHECK: código duplicado, stock negativo, DNI de 8 dígitos, movimientos que no se modifican, numeración correlativa. Se prueban directo contra PostgreSQL, saltándose las pantallas. | `test_modelos.py` (4 apps) | 30 |
 | **Unitarias del núcleo** | La única función que cambia el stock (`actualizar_stock`): suma, resta, crea el movimiento, nunca negativo, todo o nada. | `inventario/tests/test_nucleo.py` | 12 |
 | **Concurrencia** (RNF08) | Dos ventas del último producto al mismo tiempo: solo una pasa. Al confirmar se vuelve a verificar el stock. | `test_rnf08_…`, `test_cus12_concurrencia_…`, `test_cus21_al_registrar_…` | 3 |
-| **Regresión** | Toda la batería se corre después de cada cambio; un cambio no se sube si alguna falla. | todas | 211 |
+| **Regresión** | Toda la batería se corre después de cada cambio; un cambio no se sube si alguna falla. | todas | 214 |
 | **Datos de prueba** | El comando de datos demo se puede correr varias veces sin duplicar y renombra los usuarios antiguos sin perder su historial. | `core/tests/test_datos_demo.py` | 5 |
 | **Exploratorias y de aceptación** (manuales) | Recorrido en el navegador con los 4 roles pensando qué debería pasar en cada pantalla (sección 3). | — | — |
 
@@ -36,7 +36,7 @@ Resultado al 15/11/2026: **211 pruebas automáticas en verde** sobre PostgreSQL 
 | RN06 Los movimientos no se modifican ni se eliminan | `test_e1_movimiento_no_se_modifica_ni_se_elimina`, `test_cus23_es_solo_lectura`, `test_movimientos_nunca_se_borran_desde_la_web` |
 | RN07 Stock ≤ mínimo = reposición | `test_limite_alerta_stock_igual_al_minimo_y_uno_mas`, `test_cus10_marca_stock_minimo`, `test_cus15_registra_pendiente_con_numero` |
 | RN08 Solo Compras genera órdenes, con proveedor activo | `test_cus16_proveedor_inactivo_no_se_ofrece`, `test_rnf03_cada_rol_entra_solo_a_sus_pantallas` |
-| RN09 Orden desde solicitudes o por decisión de Compras | `test_cus16_basico_con_solicitudes_y_producto_directo` |
+| RN09 Orden desde solicitudes o por decisión de Compras | `test_cus16_basico_con_solicitudes_y_producto_directo`, `test_cus15_no_pide_lo_que_ya_viene_en_una_orden`, `test_cus14_producto_que_ya_viene_en_una_orden_no_dice_sin_solicitar` |
 | RN10 Recepción contra la orden, sin pasar lo pendiente | `test_cus19_fa61_cantidades_no_validas`, `test_e1_recibir_mas_de_lo_pedido_rechazado`, `test_cus19_fa71_recepcion_parcial_y_luego_completa` |
 | RN11 Recepción genera nota y entrada | `test_cus19_basico_todo_llega_orden_recibida_y_sube_el_stock` |
 | RN12 Ajuste siempre con motivo | `test_e1_ajuste_sin_motivo_rechazado`, `test_cus20_fa61_datos_no_validos` (ver nota 1) |
