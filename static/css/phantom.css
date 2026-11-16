@@ -715,7 +715,13 @@ fieldset.campo legend { float: none; width: auto; font-size: .9rem; }
 }
 .login-marca .marca { position: relative; z-index: 1; }
 .login-marca .marca-fantasma { animation: flotar 4.5s ease-in-out infinite; }
-.login-descripcion { position: relative; z-index: 1; margin: 0; font-size: 1.12rem; line-height: 1.5; letter-spacing: .01em; color: rgba(255, 255, 255, .78); }
+.login-marca .marca { text-shadow: 0 2px 24px rgba(10, 4, 30, .55); }
+.login-marca .marca-fantasma { filter: drop-shadow(0 4px 18px rgba(46, 230, 182, .18)); }
+.login-descripcion {
+  position: relative; z-index: 1; margin: 0;
+  font-size: .8rem; font-weight: 600; line-height: 1.5; letter-spacing: .26em; text-transform: uppercase;
+  color: rgba(222, 212, 255, .80); text-shadow: 0 1px 14px rgba(10, 4, 30, .7);
+}
 
 /* Fondo del inicio de sesión: «el velo de PHANTOM».
    Dos velos translúcidos cuelgan desde arriba y terminan en la orilla ondulada del fantasma del logo;
@@ -727,6 +733,12 @@ fieldset.campo legend { float: none; width: auto; font-size: .9rem; }
   content: ""; position: absolute; inset: 0;
   background: radial-gradient(ellipse 75% 65% at 50% 52%, transparent 55%, rgba(14, 6, 32, .55) 100%);
 }
+.ambiente-lienzo {
+  position: absolute; inset: 0; width: 100%; height: 100%; display: block;
+  opacity: 0; transition: opacity 1.6s var(--ph-salida);
+}
+.ambiente.con-lienzo .ambiente-lienzo { opacity: 1; }
+.ambiente.con-lienzo .halo, .ambiente.con-lienzo .anillo { display: none; }
 .halo, .anillo {
   position: absolute; border-radius: 50%; aspect-ratio: 1;
   transform: translate(-50%, -50%); will-change: transform;
@@ -821,7 +833,7 @@ fieldset.campo legend { float: none; width: auto; font-size: .9rem; }
   .halo-2 { width: 50%; top: 100%; }
   .login-marca .marca-xl .marca-fantasma { width: 2.8rem; height: 2.8rem; }
   .login-marca .marca-xl .marca-texto { font-size: 2rem; }
-  .login-descripcion { font-size: 1rem; }
+  .login-descripcion { font-size: .7rem; letter-spacing: .2em; }
   .login-panel { padding: 2rem 1.25rem 3rem; align-items: flex-start; }
 }
 

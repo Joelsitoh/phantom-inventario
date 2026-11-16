@@ -4,8 +4,9 @@
 {% block contenido_sin_sesion %}
 <div class="login">
   <section class="login-marca">
-    {# Fondo decorativo: dos velos con la orilla del fantasma, halos de luz y anillos finos. #}
+    {# Fondo decorativo: seda luminosa (WebGL) y velos con la orilla del fantasma; sin WebGL, halos y anillos. #}
     <div class="ambiente" aria-hidden="true" data-ambiente>
+      <canvas class="ambiente-lienzo" data-lienzo></canvas>
       <span class="halo halo-1" data-deriva="0.10 0.07 61 47 0.0 0.5"></span>
       <span class="halo halo-2" data-deriva="0.09 0.06 53 71 2.1 0.8"></span>
       <span class="halo halo-3" data-deriva="0.07 0.09 43 59 4.0 1.1"></span>
