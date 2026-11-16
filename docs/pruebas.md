@@ -1,6 +1,6 @@
 # Pruebas del sistema PHANTOM, por tipo
 
-Resultado al 15/11/2026: **214 pruebas automáticas en verde** sobre PostgreSQL 17, más el recorrido manual en el navegador con los 4 roles.
+Resultado al 15/11/2026: **217 pruebas automáticas en verde** sobre PostgreSQL 17, más el recorrido manual en el navegador con los 4 roles.
 
 ```bash
 .venv\Scripts\python manage.py test                  # todas
@@ -20,7 +20,7 @@ Resultado al 15/11/2026: **214 pruebas automáticas en verde** sobre PostgreSQL 
 | **Integridad de la base de datos** (unitarias de modelo) | Restricciones UNIQUE y CHECK: código duplicado, stock negativo, DNI de 8 dígitos, movimientos que no se modifican, numeración correlativa. Se prueban directo contra PostgreSQL, saltándose las pantallas. | `test_modelos.py` (4 apps) | 30 |
 | **Unitarias del núcleo** | La única función que cambia el stock (`actualizar_stock`): suma, resta, crea el movimiento, nunca negativo, todo o nada. | `inventario/tests/test_nucleo.py` | 12 |
 | **Concurrencia** (RNF08) | Dos ventas del último producto al mismo tiempo: solo una pasa. Al confirmar se vuelve a verificar el stock. | `test_rnf08_…`, `test_cus12_concurrencia_…`, `test_cus21_al_registrar_…` | 3 |
-| **Regresión** | Toda la batería se corre después de cada cambio; un cambio no se sube si alguna falla. | todas | 214 |
+| **Regresión** | Toda la batería se corre después de cada cambio; un cambio no se sube si alguna falla. | todas | 217 |
 | **Datos de prueba** | El comando de datos demo se puede correr varias veces sin duplicar y renombra los usuarios antiguos sin perder su historial. | `core/tests/test_datos_demo.py` | 5 |
 | **Exploratorias y de aceptación** (manuales) | Recorrido en el navegador con los 4 roles pensando qué debería pasar en cada pantalla (sección 3). | — | — |
 
@@ -44,7 +44,7 @@ Resultado al 15/11/2026: **214 pruebas automáticas en verde** sobre PostgreSQL 
 | RN14 Cada uno opera solo en su sede | `test_cus12_la_sede_es_siempre_la_del_vendedor`, `test_cus20_siempre_en_la_sede_del_almacenero`, `test_la_sede_enviada_por_el_formulario_se_ignora`, `test_cus13_vendedor_de_otra_sede_no_ve_el_comprobante` |
 | RN15 Precio de venta no menor que el costo | `test_limite_precio_igual_al_costo_y_un_centimo_menos` |
 | RN16 Un usuario por persona, formato fijo, no se cambia | `test_cus02_datos_repetidos_y_contrasenas`, `test_cus02_administrador_no_lleva_sede` |
-| RN17 No se solicita lo que ya viene en una orden de compra en curso | `test_cus15_no_pide_lo_que_ya_viene_en_una_orden`, `test_cus14_producto_que_ya_viene_en_una_orden_no_dice_sin_solicitar`, `test_cus14_orden_anulada_ya_no_cuenta` |
+| RN17 Stock + lo que viene en camino: si supera el mínimo no se pide de nuevo; si no, solo la diferencia | `test_cus14_lo_que_viene_alcanza_el_minimo_queda_cubierta`, `test_cus14_lo_que_viene_no_alcanza_sugiere_solo_la_diferencia`, `test_cus14_orden_anulada_ya_no_cuenta`, `test_cus15_no_pide_si_lo_que_viene_alcanza_el_minimo`, `test_cus15_si_lo_que_viene_no_alcanza_si_deja_pedir`, `test_cus15_recepcion_parcial_cuenta_solo_lo_que_falta_llegar` |
 
 **Reglas que aparecieron al construir** y ya están en el informe: RN15, RN16 y RN17 (tabla de arriba), RNF13 (cantidades de 1 a 9999 y montos hasta S/ 99,999.99: `test_limite_cantidad_0_1_maxima_y_maxima_mas_1`, `test_limite_monto_maximo`) y RNF14 (búsquedas sin mayúsculas, tildes ni espacios: `core/tests/test_busquedas.py`).
 

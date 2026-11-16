@@ -57,31 +57,45 @@ class Cus14AlertasTest(BaseCompras):
         self.assertNotContains(respuesta, "Solicitar reposición")
 
     def orden_de_halo(self, cantidad=10):
+        # Halo en Trujillo: stock 2, mínimo 3.
         solicitud = self.solicitud(self.alm_tru, self.halo, cantidad)
         return services.generar_orden(self.compras, self.proveedor, self.trujillo,
                                       [{"producto_id": self.halo.pk, "cantidad": cantidad, "costo": "100.00",
                                         "solicitudes": [solicitud.pk]}])
 
-    def test_cus14_producto_que_ya_viene_en_una_orden_no_dice_sin_solicitar(self):
-        # La solicitud pasa a «Atendida» al generar la orden: la alerta debe decir que viene en esa orden.
-        orden = self.orden_de_halo()
+    def test_cus14_lo_que_viene_alcanza_el_minimo_queda_cubierta(self):
+        # RN17: 2 en el estante + 10 en camino = 12 > 3. La alerta dice que viene en esa orden y no ofrece pedir.
+        orden = self.orden_de_halo(10)
         self.client.force_login(self.alm_tru)
         respuesta = self.client.get(reverse("inventario:alertas"))
         alerta = respuesta.context["alertas"][0]
-        self.assertEqual((alerta["solicitud"], alerta["orden"]), (None, orden))
+        self.assertEqual((alerta["solicitud"], alerta["ordenes"], alerta["en_camino"], alerta["cubierta"]),
+                         (None, [orden.numero], 10, True))
         self.assertContains(respuesta, "En orden de compra")
-        self.assertContains(respuesta, orden.numero)
+        self.assertContains(respuesta, "Llegan 10")
+        self.assertContains(respuesta, "Llega con la recepción")
         self.assertNotContains(respuesta, "Sin solicitar")
         self.assertNotContains(respuesta, "Solicitar reposición")
 
+    def test_cus14_lo_que_viene_no_alcanza_sugiere_solo_la_diferencia(self):
+        # 2 en el estante + 1 en camino = 3, que no supera el mínimo 3: se puede pedir la diferencia
+        # para llegar al doble del mínimo (6 − 3 = 3), no los 4 que se sugerirían sin contar lo que viene.
+        self.orden_de_halo(1)
+        self.client.force_login(self.alm_tru)
+        respuesta = self.client.get(reverse("inventario:alertas"))
+        alerta = respuesta.context["alertas"][0]
+        self.assertEqual((alerta["cubierta"], alerta["en_camino"], alerta["sugerido"]), (False, 1, 3))
+        self.assertContains(respuesta, "no alcanza el mínimo")
+        self.assertContains(respuesta, "Solicitar reposición")
+
     def test_cus14_orden_anulada_ya_no_cuenta(self):
-        # Al anular, la solicitud vuelve a «Pendiente» (CUS18): la alerta muestra la solicitud, no la orden.
+        # Al anular, la solicitud vuelve a «Pendiente» (CUS18) y ya no hay nada en camino.
         orden = self.orden_de_halo()
         services.anular_orden(self.compras, orden)
-        self.assertIsNone(services.orden_en_curso(self.halo, self.trujillo))
+        self.assertEqual(services.en_camino_de(self.halo, self.trujillo)["cantidad"], 0)
         self.client.force_login(self.alm_tru)
         alerta = self.client.get(reverse("inventario:alertas")).context["alertas"][0]
-        self.assertIsNone(alerta["orden"])
+        self.assertEqual(alerta["ordenes"], [])
         self.assertEqual(alerta["solicitud"].estado, EstadoSolicitud.PENDIENTE)
 
 
@@ -95,17 +109,33 @@ class Cus15SolicitudTest(BaseCompras):
                          (EstadoSolicitud.PENDIENTE, self.trujillo, 6, self.alm_tru))
         self.assertTrue(solicitud.numero.startswith("SR-"))
 
-    def test_cus15_no_pide_lo_que_ya_viene_en_una_orden(self):
-        solicitud = self.solicitud(self.alm_tru, self.halo, 10)
-        orden = services.generar_orden(self.compras, self.proveedor, self.trujillo,
-                                       [{"producto_id": self.halo.pk, "cantidad": 10, "costo": "100.00",
-                                         "solicitudes": [solicitud.pk]}])
+    def generar_orden_halo(self, cantidad):
+        solicitud = self.solicitud(self.alm_tru, self.halo, cantidad)
+        return services.generar_orden(self.compras, self.proveedor, self.trujillo,
+                                      [{"producto_id": self.halo.pk, "cantidad": cantidad, "costo": "100.00",
+                                        "solicitudes": [solicitud.pk]}])
+
+    def test_cus15_no_pide_si_lo_que_viene_alcanza_el_minimo(self):
+        orden = self.generar_orden_halo(10)                    # 2 + 10 > 3
         self.client.force_login(self.alm_tru)
         respuesta = self.client.post(U["solicitudes"], {"producto": self.halo.pk, "cantidad": 3})
-        self.assertIn(f"ya viene en la orden de compra {orden.numero}", respuesta.context["formulario"].errors["cantidad"][0])
+        error = respuesta.context["formulario"].errors["cantidad"][0]
+        self.assertIn(f"ya viene en la orden de compra {orden.numero} (10 unid.)", error)
+        self.assertIn("supera su stock mínimo (3)", error)
         self.assertEqual(SolicitudReposicion.objects.count(), 1)
         # En otra sede sí se puede pedir: la orden es solo para Trujillo.
         self.assertEqual(services.registrar_solicitud(self.alm_cix, self.halo, 3).sede, self.chiclayo)
+
+    def test_cus15_si_lo_que_viene_no_alcanza_si_deja_pedir(self):
+        self.generar_orden_halo(1)                             # 2 + 1 = 3, no supera el mínimo 3
+        nueva = services.registrar_solicitud(self.alm_tru, self.halo, 3)
+        self.assertEqual(nueva.estado, EstadoSolicitud.PENDIENTE)
+
+    def test_cus15_recepcion_parcial_cuenta_solo_lo_que_falta_llegar(self):
+        orden = self.generar_orden_halo(4)
+        detalle = orden.detalles.get()
+        services.registrar_recepcion(self.alm_tru, orden, {detalle.pk: 3}, "T001-1")   # llegan 3 de 4
+        self.assertEqual(services.en_camino_de(self.halo, self.trujillo), {"cantidad": 1, "ordenes": [orden.numero]})
 
     def test_cus15_no_duplica_pendiente_y_valida_cantidad(self):
         self.client.force_login(self.alm_tru)

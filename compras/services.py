@@ -99,26 +99,31 @@ def solicitud_pendiente(producto, sede):
 ESTADOS_EN_CURSO = (EstadoOrden.EMITIDA, EstadoOrden.RECIBIDA_PARCIALMENTE)
 
 
-def ordenes_en_curso():
-    """Órdenes emitidas o recibidas en parte que aún traen algo: {(producto_id, sede_id): orden}.
+def en_camino():
+    """Lo que todavía traen las órdenes en curso (Emitida o Recibida parcialmente), por producto y sede:
+    {(producto_id, sede_id): {"cantidad": unidades que faltan llegar, "ordenes": ["OC-…", …]}}.
 
-    Sirve para que las alertas digan «En orden OC-…» y no se vuelva a pedir lo que ya viene en camino.
+    Como en los sistemas de inventario reales, para decidir si hay que reponer se mira el stock del
+    estante MÁS lo que ya viene en camino (posición de inventario).
     """
     detalles = (DetalleOrdenCompra.objects.filter(orden__estado__in=ESTADOS_EN_CURSO, cantidad_recibida__lt=F("cantidad"))
                 .select_related("orden").order_by("orden__numero"))
-    en_curso = {}
+    camino = {}
     for d in detalles:
-        en_curso.setdefault((d.producto_id, d.orden.sede_destino_id), d.orden)
-    return en_curso
+        e = camino.setdefault((d.producto_id, d.orden.sede_destino_id), {"cantidad": 0, "ordenes": []})
+        e["cantidad"] += d.cantidad - d.cantidad_recibida
+        if d.orden.numero not in e["ordenes"]:
+            e["ordenes"].append(d.orden.numero)
+    return camino
 
 
-def orden_en_curso(producto, sede):
-    return ordenes_en_curso().get((producto.pk, sede.pk))
+def en_camino_de(producto, sede):
+    return en_camino().get((producto.pk, sede.pk), {"cantidad": 0, "ordenes": []})
 
 
 def registrar_solicitud(almacenero, producto, cantidad):
     """CUS15: queda «Pendiente» con número SR-…. Reglas: una sola solicitud pendiente por producto y sede,
-    y no se pide lo que ya viene en una orden de compra en curso."""
+    y no se pide si lo que ya viene en órdenes de compra en curso alcanza para superar el mínimo (RN17)."""
     sede = getattr(almacenero, "sede", None)
     if sede is None:
         raise DatosNoValidos("Solo un almacenero con sede asignada puede registrar solicitudes.")
@@ -130,10 +135,16 @@ def registrar_solicitud(almacenero, producto, cantidad):
         if existente:
             raise DatosNoValidos(f"Ya hay una solicitud pendiente de «{producto.nombre}» en {sede}: {existente.numero}.",
                                  campo="cantidad")
-        en_camino = orden_en_curso(producto, sede)
-        if en_camino:
-            raise DatosNoValidos(f"«{producto.nombre}» ya viene en la orden de compra {en_camino.numero}. "
-                                 "Regístrelo en «Recepción de mercadería» cuando llegue.", campo="cantidad")
+        viene = en_camino_de(producto, sede)
+        if viene["cantidad"]:
+            from inventario.services import stock_en_sede
+            stock = stock_en_sede(producto, sede)
+            if stock + viene["cantidad"] > producto.stock_minimo:      # lo que viene ya alcanza el mínimo
+                ordenes = ", ".join(viene["ordenes"])
+                raise DatosNoValidos(
+                    f"«{producto.nombre}» ya viene en la orden de compra {ordenes} ({viene['cantidad']} unid.) y con eso "
+                    f"supera su stock mínimo ({producto.stock_minimo}). Regístrelo en «Recepción de mercadería» cuando llegue.",
+                    campo="cantidad")
         solicitud = SolicitudReposicion.objects.create(sede=sede, producto=producto, cantidad_solicitada=cantidad,
                                                        solicitante=almacenero, estado=EstadoSolicitud.PENDIENTE)
         solicitud.asignar_numero()
