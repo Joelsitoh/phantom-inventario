@@ -1,42 +1,51 @@
 {% extends "base.html" %}
+{% load phantom %}
 {% block titulo %}Inicio{% endblock %}
 {% block contenido %}
-<header class="encabezado">
-  <h1 class="titulo">Hola, {{ nombre }}</h1>
-  <p class="texto-apoyo">Estos son los módulos que tu rol puede usar.</p>
+{# i_Principal: resumen del día. Los módulos están en el menú lateral; aquí no se repiten. #}
+<header class="encabezado encabezado-con-accion">
+  <div>
+    <h1 class="titulo">Hola, {{ nombre }}</h1>
+    <p class="texto-apoyo">Así va {{ alcance }} hoy, {{ hoy|date:"l j \d\e F" }}.</p>
+  </div>
+  {% if accion %}
+    <a href="{{ accion.url }}" class="btn btn-phantom"><i class="bi {{ accion.icono }}" aria-hidden="true"></i> {{ accion.texto }}</a>
+  {% endif %}
 </header>
 
-<dl class="ficha">
-  <div class="ficha-dato">
-    <dt>Rol</dt>
-    <dd>{{ rol }}</dd>
-  </div>
-  <div class="ficha-dato">
-    <dt>Sede</dt>
-    <dd>{{ sede }}</dd>
-  </div>
-  <div class="ficha-dato">
-    <dt>Sesión</dt>
-    <dd>Se cierra tras 30 min sin actividad</dd>
-  </div>
-</dl>
+<section aria-label="Resumen de hoy">
+  <ul class="resumen">
+    {% for d in datos %}
+      <li>
+        {% if d.url %}<a class="resumen-dato{% if d.atencion %} resumen-atencion{% endif %}" href="{{ d.url }}">{% else %}<div class="resumen-dato">{% endif %}
+          <span class="resumen-etiqueta">{{ d.etiqueta }}</span>
+          <span class="resumen-valor">{{ d.valor }}</span>
+          <span class="resumen-detalle">{{ d.detalle }}</span>
+        {% if d.url %}<i class="bi bi-arrow-right resumen-flecha" aria-hidden="true"></i></a>{% else %}</div>{% endif %}
+      </li>
+    {% endfor %}
+  </ul>
+</section>
 
-<div class="modulos">
-  {% for grupo, opciones in accesos %}
-    <section class="modulo-grupo" aria-labelledby="grupo-{{ forloop.counter }}">
-      <h2 id="grupo-{{ forloop.counter }}" class="grupo-titulo">{{ grupo }}</h2>
-      <ul class="modulo-lista">
-        {% for opcion in opciones %}
-          <li>
-            <a class="modulo" href="{{ opcion.url }}">
-              <span class="modulo-icono" aria-hidden="true"><i class="bi {{ opcion.icono }}"></i></span>
-              <span class="modulo-nombre">{{ opcion.texto }}</span>
-              <i class="bi bi-arrow-right modulo-flecha" aria-hidden="true"></i>
-            </a>
-          </li>
-        {% endfor %}
-      </ul>
-    </section>
-  {% endfor %}
-</div>
+<section class="recientes" aria-labelledby="titulo-recientes">
+  <div class="recientes-cabecera">
+    <h2 id="titulo-recientes" class="grupo-titulo">{{ recientes.titulo }}</h2>
+    {% if recientes.url %}<a href="{{ recientes.url }}" class="enlace-ver-todo">Ver todo <i class="bi bi-arrow-right" aria-hidden="true"></i></a>{% endif %}
+  </div>
+  {% if recientes.filas %}
+    <ul class="modulo-lista">
+      {% for f in recientes.filas %}
+        <li>
+          {% if f.url %}<a class="reciente" href="{{ f.url }}">{% else %}<div class="reciente">{% endif %}
+            <span class="reciente-texto"><span class="reciente-titulo">{{ f.titulo }}</span><span class="reciente-detalle">{{ f.detalle }}</span></span>
+            <span class="reciente-valor{% if f.positivo is True %} es-entrada{% elif f.positivo is False %} es-salida{% endif %}">{{ f.valor }}</span>
+            <span class="reciente-fecha">{{ f.fecha|date:"d/m H:i" }}</span>
+          {% if f.url %}</a>{% else %}</div>{% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="texto-tenue">{{ recientes.vacio }}</p>
+  {% endif %}
+</section>
 {% endblock %}

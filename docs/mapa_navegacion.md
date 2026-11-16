@@ -11,7 +11,7 @@ Así se recorre el sistema según el rol. Todas las rutas empiezan en **Iniciar 
 | Pantalla | Interfaz | Dirección | Qué se hace |
 |---|---|---|---|
 | Iniciar sesión | `i_IniciarSesion` (CUS01) | `/iniciar-sesion/` | Usuario, contraseña, **Ingresar**. |
-| Inicio | `i_Principal` | `/` | Saludo, ficha (rol, sede, sesión) y accesos del rol agrupados. |
+| Inicio | `i_Principal` | `/` | Resumen del día según el rol: cifras que importan hoy (cada una lleva a su pantalla; en ámbar las que piden atención), la acción principal del rol y lo último que pasó. Los módulos están en el menú lateral, no se repiten aquí. |
 | Consultar stock | `i_ConsultarStock` (CUS10) | `/inventario/stock/` | Buscar por código, nombre o categoría; stock de la sede propia y de las demás; stock mínimo en rojo. |
 | Cerrar sesión | (CUS01) | botón del menú | Vuelve a Iniciar sesión. |
 

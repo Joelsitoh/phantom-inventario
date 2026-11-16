@@ -16,17 +16,119 @@ from .permisos import opciones_de_menu
 
 
 def datos_pantalla_principal(usuario):
-    """i_Principal: saludo, rol, sede y accesos del rol (CUS01, RF03, RN14)."""
-    sede = "Todas las sedes" if usuario.ve_todas_las_sedes else usuario.sede.nombre
-    accesos = [
-        (grupo, [o for o in opciones if o["nombre_url"] != "core:principal"])
-        for grupo, opciones in opciones_de_menu(usuario)
-    ]
+    """i_Principal: resumen del día según el rol (CUS01, RF03, RN14).
+
+    El menú lateral ya lleva a cada módulo; el inicio no lo repite. Muestra lo que el usuario
+    necesita al empezar: cifras del día, lo que tiene pendiente (cada cifra lleva a su pantalla)
+    y lo último que pasó.
+    """
+    from datetime import datetime, time
+
+    from django.db.models import Count, F, Sum
+    from django.urls import reverse
+    from django.utils import timezone
+
+    from catalogo.models import Producto
+    from compras.models import EstadoSolicitud, OrdenCompra, SolicitudReposicion
+    from compras.services import ESTADOS_EN_CURSO
+    from inventario.models import EstadoTransferencia, MovimientoInventario, ProductoSede, Transferencia
+    from inventario.services import alertas_stock_minimo, es_entrada
+    from ventas.models import ComprobanteVenta
+
+    hoy = timezone.localdate()
+    desde_hoy = timezone.make_aware(datetime.combine(hoy, time.min))
+    sede = usuario.sede
+    rol = usuario.rol
+
+    def dato(etiqueta, valor, detalle, url, pendiente=False):
+        return {"etiqueta": etiqueta, "valor": valor, "detalle": detalle, "url": url, "atencion": pendiente and valor > 0}
+
+    def ventas(consulta):
+        r = consulta.filter(fecha__gte=desde_hoy).aggregate(n=Count("id"), total=Sum("total"))
+        return r["n"], r["total"] or 0
+
+    def en_minimo(sedes=None):
+        filas = ProductoSede.objects.filter(producto__activo=True, sede__activo=True, stock__lte=F("producto__stock_minimo"))
+        return filas.filter(sede=sedes).count() if sedes else filas.count()
+
+    def sin_atender(alertas):
+        return sum(1 for a in alertas if not a["solicitud"] and not a["cubierta"])
+
+    def movimientos(consulta):
+        return [{"titulo": m.producto.nombre, "detalle": f"{m.get_tipo_display()}, {m.sede.nombre}",
+                 "valor": f"{'+' if es_entrada(m.tipo) else '−'}{abs(m.cantidad)}", "positivo": es_entrada(m.tipo),
+                 "fecha": m.fecha_hora, "url": None}
+                for m in consulta.select_related("producto", "sede").order_by("-fecha_hora", "-id")[:5]]
+
+    url_mov = reverse("inventario:movimientos")
+    dia = f"?desde={hoy.isoformat()}&hasta={hoy.isoformat()}"
+    accion, datos, recientes = None, [], {"titulo": "", "filas": [], "url": None, "vacio": ""}
+
+    if rol == "ADMINISTRADOR":
+        n, total = ventas(ComprobanteVenta.objects.all())
+        datos = [
+            dato("Ventas de hoy", n, f"S/ {total:,.2f} en todas las sedes", f"{url_mov}{dia}&tipo=SALIDA_VENTA"),
+            dato("En stock mínimo", en_minimo(), "productos por sede", f"{reverse('reportes:reportes')}?tipo=MINIMO&sede=", True),
+            dato("Movimientos de hoy", MovimientoInventario.objects.filter(fecha_hora__gte=desde_hoy).count(),
+                 "entradas y salidas", f"{url_mov}{dia}"),
+            dato("Productos activos", Producto.objects.filter(activo=True).count(), "en el catálogo", reverse("catalogo:productos")),
+        ]
+        accion = {"texto": "Generar reporte", "icono": "bi-bar-chart", "url": reverse("reportes:reportes")}
+        recientes = {"titulo": "Últimos movimientos", "filas": movimientos(MovimientoInventario.objects.all()),
+                     "url": url_mov, "vacio": "Todavía no hay movimientos."}
+
+    elif rol == "VENDEDOR":
+        mias, total_mias = ventas(ComprobanteVenta.objects.filter(vendedor=usuario))
+        de_sede, total_sede = ventas(ComprobanteVenta.objects.filter(sede=sede))
+        datos = [
+            dato("Tus ventas de hoy", mias, f"S/ {total_mias:,.2f}", None),
+            dato("Ventas de la sede hoy", de_sede, f"S/ {total_sede:,.2f}", None),
+            dato("En stock mínimo", en_minimo(sede), "productos en tu sede", reverse("inventario:consultar_stock"), True),
+        ]
+        accion = {"texto": "Registrar venta", "icono": "bi-cart-plus", "url": reverse("ventas:registrar_venta")}
+        recientes = {"titulo": "Tus últimas ventas", "url": None, "vacio": "Todavía no registras ventas.",
+                     "filas": [{"titulo": c.numero, "detalle": c.cliente.nombre if c.cliente_id else "", "valor": f"S/ {c.total:,.2f}",
+                                "positivo": None, "fecha": c.fecha, "url": reverse("ventas:comprobante", args=[c.pk])}
+                               for c in ComprobanteVenta.objects.filter(vendedor=usuario).select_related("cliente")[:5]]}
+
+    elif rol == "ALMACENERO":
+        datos = [
+            dato("Alertas sin atender", sin_atender(alertas_stock_minimo(usuario)), "en stock mínimo, sin pedir",
+                 reverse("inventario:alertas"), True),
+            dato("Órdenes por recibir", OrdenCompra.objects.filter(sede_destino=sede, estado__in=ESTADOS_EN_CURSO).count(),
+                 "de los proveedores", reverse("compras:recepcion"), True),
+            dato("Transferencias por recibir",
+                 Transferencia.objects.filter(sede_destino=sede, estado=EstadoTransferencia.ENVIADA).count(),
+                 "de otras sedes", reverse("inventario:transferencias"), True),
+            dato("Solicitudes pendientes",
+                 SolicitudReposicion.objects.filter(sede=sede, estado=EstadoSolicitud.PENDIENTE).count(),
+                 "esperando orden de compra", reverse("compras:solicitudes")),
+        ]
+        recientes = {"titulo": f"Últimos movimientos de {sede.nombre}", "url": url_mov, "vacio": "Todavía no hay movimientos.",
+                     "filas": movimientos(MovimientoInventario.objects.filter(sede=sede))}
+
+    elif rol == "COMPRAS":
+        datos = [
+            dato("Solicitudes pendientes", SolicitudReposicion.objects.filter(estado=EstadoSolicitud.PENDIENTE).count(),
+                 "de todas las sedes", reverse("compras:orden_nueva"), True),
+            dato("Alertas sin atender", sin_atender(alertas_stock_minimo(usuario)), "en stock mínimo, sin pedir",
+                 reverse("inventario:alertas"), True),
+            dato("Órdenes en curso", OrdenCompra.objects.filter(estado__in=ESTADOS_EN_CURSO).count(),
+                 "emitidas o recibidas en parte", reverse("compras:ordenes")),
+        ]
+        accion = {"texto": "Nueva orden de compra", "icono": "bi-plus-lg", "url": reverse("compras:orden_nueva")}
+        recientes = {"titulo": "Últimas órdenes de compra", "url": reverse("compras:ordenes"), "vacio": "Todavía no hay órdenes.",
+                     "filas": [{"titulo": o.numero, "detalle": f"{o.proveedor.razon_social}, para {o.sede_destino.nombre}",
+                                "valor": o.get_estado_display(), "positivo": None, "fecha": o.fecha,
+                                "url": reverse("compras:orden_detalle", args=[o.pk])}
+                               for o in OrdenCompra.objects.select_related("proveedor", "sede_destino").order_by("-fecha", "-id")[:5]]}
+
     return {
         "nombre": usuario.first_name or usuario.username,
         "rol": usuario.get_rol_display(),
-        "sede": sede,
-        "accesos": [(grupo, opciones) for grupo, opciones in accesos if opciones],
+        "sede": "Todas las sedes" if usuario.ve_todas_las_sedes else sede.nombre,
+        "alcance": "toda la cadena" if usuario.ve_todas_las_sedes else sede.nombre,
+        "hoy": hoy, "datos": datos, "accion": accion, "recientes": recientes,
     }
 
 

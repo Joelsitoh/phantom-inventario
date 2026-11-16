@@ -1,6 +1,6 @@
 # Pruebas del sistema PHANTOM, por tipo
 
-Resultado al 15/11/2026: **217 pruebas automáticas en verde** sobre PostgreSQL 17, más el recorrido manual en el navegador con los 4 roles.
+Resultado al 15/11/2026: **223 pruebas automáticas en verde** sobre PostgreSQL 17, más el recorrido manual en el navegador con los 4 roles.
 
 ```bash
 .venv\Scripts\python manage.py test                  # todas
@@ -20,7 +20,7 @@ Resultado al 15/11/2026: **217 pruebas automáticas en verde** sobre PostgreSQL 
 | **Integridad de la base de datos** (unitarias de modelo) | Restricciones UNIQUE y CHECK: código duplicado, stock negativo, DNI de 8 dígitos, movimientos que no se modifican, numeración correlativa. Se prueban directo contra PostgreSQL, saltándose las pantallas. | `test_modelos.py` (4 apps) | 30 |
 | **Unitarias del núcleo** | La única función que cambia el stock (`actualizar_stock`): suma, resta, crea el movimiento, nunca negativo, todo o nada. | `inventario/tests/test_nucleo.py` | 12 |
 | **Concurrencia** (RNF08) | Dos ventas del último producto al mismo tiempo: solo una pasa. Al confirmar se vuelve a verificar el stock. | `test_rnf08_…`, `test_cus12_concurrencia_…`, `test_cus21_al_registrar_…` | 3 |
-| **Regresión** | Toda la batería se corre después de cada cambio; un cambio no se sube si alguna falla. | todas | 217 |
+| **Regresión** | Toda la batería se corre después de cada cambio; un cambio no se sube si alguna falla. | todas | 223 |
 | **Datos de prueba** | El comando de datos demo se puede correr varias veces sin duplicar y renombra los usuarios antiguos sin perder su historial. | `core/tests/test_datos_demo.py` | 5 |
 | **Exploratorias y de aceptación** (manuales) | Recorrido en el navegador con los 4 roles pensando qué debería pasar en cada pantalla (sección 3). | — | — |
 
