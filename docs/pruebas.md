@@ -42,9 +42,11 @@ Resultado al 15/11/2026: **214 pruebas automáticas en verde** sobre PostgreSQL 
 | RN12 Ajuste siempre con motivo | `test_e1_ajuste_sin_motivo_rechazado`, `test_cus20_fa61_datos_no_validos` (ver nota 1) |
 | RN13 Transferencia: sale al enviar, entra al confirmar | `test_cus21_basico_envia_y_descuenta_en_origen`, `test_cus22_destino_confirma_y_entra_el_stock` |
 | RN14 Cada uno opera solo en su sede | `test_cus12_la_sede_es_siempre_la_del_vendedor`, `test_cus20_siempre_en_la_sede_del_almacenero`, `test_la_sede_enviada_por_el_formulario_se_ignora`, `test_cus13_vendedor_de_otra_sede_no_ve_el_comprobante` |
+| RN15 Precio de venta no menor que el costo | `test_limite_precio_igual_al_costo_y_un_centimo_menos` |
+| RN16 Un usuario por persona, formato fijo, no se cambia | `test_cus02_datos_repetidos_y_contrasenas`, `test_cus02_administrador_no_lleva_sede` |
 | RN17 No se solicita lo que ya viene en una orden de compra en curso | `test_cus15_no_pide_lo_que_ya_viene_en_una_orden`, `test_cus14_producto_que_ya_viene_en_una_orden_no_dice_sin_solicitar`, `test_cus14_orden_anulada_ya_no_cuenta` |
 
-**Reglas que aparecieron al construir** (proponer agregarlas al informe, ver `PLAN_SISTEMA.md` 12.58–12.66): precio de venta ≥ costo (`test_limite_precio_igual_al_costo_y_un_centimo_menos`); Administrador y Compras sin sede (`test_cus02_administrador_no_lleva_sede`); un usuario por persona con formato fijo (`test_cus02_datos_repetidos_y_contrasenas`); cantidades de 1 a 9999 y montos hasta S/ 99,999.99 (`test_limite_cantidad_0_1_maxima_y_maxima_mas_1`, `test_limite_monto_maximo`).
+**Reglas que aparecieron al construir** y ya están en el informe: RN15, RN16 y RN17 (tabla de arriba), RNF13 (cantidades de 1 a 9999 y montos hasta S/ 99,999.99: `test_limite_cantidad_0_1_maxima_y_maxima_mas_1`, `test_limite_monto_maximo`) y RNF14 (búsquedas sin mayúsculas, tildes ni espacios: `core/tests/test_busquedas.py`).
 
 **Nota 1 (RN12):** el informe dice que el ajuste «debe ser dispuesto por el administrador», pero en CUS20 lo registra el almacenero y el sistema no guarda quién lo dispuso. Hay que decidir en el informe: o se reescribe RN12 («lo registra el almacenero de la sede, con motivo obligatorio; el administrador lo revisa en Movimientos»), o se agrega un paso de autorización. Recomendado: reescribir.
 
