@@ -4,6 +4,16 @@
 {% block contenido_sin_sesion %}
 <div class="login">
   <section class="login-marca">
+    {# Fondo decorativo: dos velos con la orilla del fantasma, halos de luz y anillos finos. #}
+    <div class="ambiente" aria-hidden="true" data-ambiente>
+      <span class="halo halo-1" data-deriva="0.10 0.07 61 47 0.0 0.5"></span>
+      <span class="halo halo-2" data-deriva="0.09 0.06 53 71 2.1 0.8"></span>
+      <span class="halo halo-3" data-deriva="0.07 0.09 43 59 4.0 1.1"></span>
+      <div class="velo velo-lejano"><div class="velo-tela"></div></div>
+      <div class="velo velo-cercano"><div class="velo-tela"></div></div>
+      <span class="anillo anillo-1" data-deriva="0.04 0.05 67 83 1.3 1.4" data-respira="0.035 23"></span>
+      <span class="anillo anillo-2" data-deriva="0.05 0.04 79 57 3.2 1.8" data-respira="0.05 29"></span>
+    </div>
     {% include "marca.html" with clase="marca-xl" %}
     <p class="login-descripcion">Sistema de gestión de inventario</p>
   </section>

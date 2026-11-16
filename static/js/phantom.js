@@ -112,6 +112,83 @@
     if (campo.form) campo.form.addEventListener("submit", function () { poner(false); });
   });
 
+  /* Fondo del inicio de sesión: los halos y anillos derivan en curvas suaves que nunca se repiten
+     igual (suma de dos ondas lentas), así no hay saltos al reiniciar ni giros bruscos; cerca de los
+     bordes la curva frena y gira sola. Con el mouse, cada capa se corre unos píxeles según su
+     profundidad y vuelve sola al salir. Con movimiento reducido no corre: queda la composición quieta. */
+  (function () {
+    var ambiente = document.querySelector("[data-ambiente]");
+    if (!ambiente || !window.requestAnimationFrame) return;
+    var panel = ambiente.parentElement;
+    var reducido = window.matchMedia("(prefers-reduced-motion: reduce)");
+    var punteroFino = window.matchMedia("(pointer: fine)");
+    var DOS_PI = Math.PI * 2, PARALAJE = 16;
+    var capas = Array.prototype.map.call(ambiente.querySelectorAll("[data-deriva]"), function (el) {
+      var d = el.dataset.deriva.split(" ").map(Number);
+      var r = (el.dataset.respira || "0 1").split(" ").map(Number);
+      return { el: el, ax: d[0], ay: d[1], px: d[2], py: d[3], fase: d[4], prof: d[5], resp: r[0], pr: r[1] };
+    });
+    var ancho = panel.clientWidth, alto = panel.clientHeight;
+    var meta = { x: 0, y: 0 }, actual = { x: 0, y: 0 };
+    var reloj = 0, previo = null, cuadro = null, visible = true;   // el reloj solo avanza mientras se ve
+
+    function onda(s, periodo, fase) {   // dos ondas lentas desfasadas: recorrido orgánico, siempre continuo
+      return (Math.sin(DOS_PI * s / periodo + fase) + 0.35 * Math.sin(DOS_PI * s / (periodo * 1.618) + fase * 1.7)) / 1.35;
+    }
+    function paso(ahora) {
+      var dt = previo === null ? 0 : Math.min((ahora - previo) / 1000, 0.1);
+      previo = ahora;
+      reloj += dt;
+      var s = reloj;
+      var entrada = Math.min(s / 2.5, 1);
+      entrada = entrada * entrada * (3 - 2 * entrada);        // arranca suave desde la composición quieta
+      var seguir = 1 - Math.exp(-dt * 2.2);                   // el cursor se sigue con retraso y sin saltos
+      actual.x += (meta.x - actual.x) * seguir;
+      actual.y += (meta.y - actual.y) * seguir;
+      capas.forEach(function (c) {
+        var x = c.ax * ancho * onda(s, c.px, c.fase) * entrada + actual.x * c.prof * PARALAJE;
+        var y = c.ay * alto * onda(s, c.py, c.fase + 1.1) * entrada + actual.y * c.prof * PARALAJE;
+        var escala = 1 + c.resp * Math.sin(DOS_PI * s / c.pr + c.fase) * entrada;
+        c.el.style.transform = "translate(-50%, -50%) translate3d(" + x.toFixed(2) + "px, " + y.toFixed(2) +
+          "px, 0) scale(" + escala.toFixed(4) + ")";
+      });
+      cuadro = window.requestAnimationFrame(paso);
+    }
+    function arrancar() {
+      if (cuadro === null && visible && !document.hidden && !reducido.matches) {
+        previo = null;
+        cuadro = window.requestAnimationFrame(paso);
+      }
+    }
+    function detener() {
+      if (cuadro !== null) { window.cancelAnimationFrame(cuadro); cuadro = null; }
+    }
+    function quieto() {
+      detener();
+      reloj = 0;
+      capas.forEach(function (c) { c.el.style.transform = ""; });
+    }
+
+    if ("ResizeObserver" in window) {
+      new ResizeObserver(function () { ancho = panel.clientWidth; alto = panel.clientHeight; }).observe(panel);
+    }
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(function (e) { visible = e[0].isIntersecting; if (visible) arrancar(); else detener(); }).observe(panel);
+    }
+    document.addEventListener("visibilitychange", function () { if (document.hidden) detener(); else arrancar(); });
+    (reducido.addEventListener ? reducido.addEventListener.bind(reducido, "change") : reducido.addListener.bind(reducido))(function () {
+      if (reducido.matches) quieto(); else arrancar();
+    });
+    panel.addEventListener("pointermove", function (e) {
+      if (!punteroFino.matches) return;
+      var caja = panel.getBoundingClientRect();
+      meta.x = Math.max(-0.5, Math.min(0.5, (e.clientX - caja.left) / caja.width - 0.5)) * 2;
+      meta.y = Math.max(-0.5, Math.min(0.5, (e.clientY - caja.top) / caja.height - 0.5)) * 2;
+    });
+    panel.addEventListener("pointerleave", function () { meta.x = 0; meta.y = 0; });
+    arrancar();
+  })();
+
   /* Si el usuario vuelve con el botón «atrás», el botón no debe quedarse cargando. */
   window.addEventListener("pageshow", function (evento) {
     if (!evento.persisted) return;

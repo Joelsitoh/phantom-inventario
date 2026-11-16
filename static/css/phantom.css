@@ -708,19 +708,57 @@ fieldset.campo legend { float: none; width: auto; font-size: .9rem; }
 .area-publica { min-height: 100vh; outline: none; }
 .login { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); min-height: 100vh; }
 .login-marca {
-  position: relative; overflow: hidden;
-  display: flex; flex-direction: column; justify-content: center; gap: 1.4rem;
-  padding: clamp(2rem, 6vw, 5rem);
+  position: relative; overflow: hidden; isolation: isolate;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.2rem;
+  padding: clamp(2rem, 6vw, 5rem); text-align: center;
   background: var(--ph-morado-800); color: #fff;
-}
-.login-marca::after {            /* luz tenue detrás del logo, sin degradado de fondo completo */
-  content: ""; position: absolute; width: 420px; height: 420px; left: -120px; top: 18%;
-  background: radial-gradient(closest-side, rgba(132, 96, 255, .28), transparent);
-  pointer-events: none;
 }
 .login-marca .marca { position: relative; z-index: 1; }
 .login-marca .marca-fantasma { animation: flotar 4.5s ease-in-out infinite; }
-.login-descripcion { position: relative; z-index: 1; max-width: 26ch; margin: 0; font-size: 1.12rem; letter-spacing: .01em; line-height: 1.5; color: rgba(255, 255, 255, .72); }
+.login-descripcion { position: relative; z-index: 1; margin: 0; font-size: 1.12rem; line-height: 1.5; letter-spacing: .01em; color: rgba(255, 255, 255, .78); }
+
+/* Fondo del inicio de sesión: «el velo de PHANTOM».
+   Dos velos translúcidos cuelgan desde arriba y terminan en la orilla ondulada del fantasma del logo;
+   se mecen de lado a lado (cada uno a su ritmo y en sentido contrario). Detrás, tres halos de luz
+   derivan por las zonas libres y dos anillos finos respiran. El centro (logo y texto) queda tranquilo.
+   Sin JavaScript o con movimiento reducido, todo queda quieto en esta misma composición. */
+.ambiente { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; contain: strict; }
+.ambiente::after {               /* sombra suave en los bordes: da profundidad y enmarca el centro */
+  content: ""; position: absolute; inset: 0;
+  background: radial-gradient(ellipse 75% 65% at 50% 52%, transparent 55%, rgba(14, 6, 32, .55) 100%);
+}
+.halo, .anillo {
+  position: absolute; border-radius: 50%; aspect-ratio: 1;
+  transform: translate(-50%, -50%); will-change: transform;
+}
+.halo-1 { left: 74%; top: 10%; width: 78%; background: radial-gradient(closest-side, rgba(122, 82, 255, .34), rgba(122, 82, 255, .12) 55%, transparent); }
+.halo-2 { left: 12%; top: 86%; width: 62%; background: radial-gradient(closest-side, rgba(96, 52, 230, .40), rgba(96, 52, 230, .12) 60%, transparent); }
+.halo-3 { left: 88%; top: 60%; width: 34%; background: radial-gradient(closest-side, rgba(190, 168, 255, .15), rgba(190, 168, 255, .05) 60%, transparent); }
+.anillo { border: 1px solid rgba(206, 192, 255, .13); }
+.anillo-1 { left: 76%; top: 16%; width: 40%; }
+.anillo-2 { left: 16%; top: 80%; width: 21%; border-color: rgba(206, 192, 255, .10); }
+
+.velo { position: absolute; left: 0; right: 0; top: 0; animation: mecer 13s ease-in-out infinite alternate; }
+.velo-lejano { height: 70%; }
+.velo-cercano { height: 84%; animation-duration: 17s; animation-delay: -6s; }
+.velo-tela {                    /* más ancha que el panel en un tramo: al deslizar un tramo entero no hay salto */
+  position: absolute; top: 0; bottom: 0; left: -440px; right: -440px;
+  animation: deslizar 64s linear infinite; will-change: transform;
+}
+.velo-lejano .velo-tela {
+  background:
+    linear-gradient(to bottom, rgba(150, 118, 255, 0), rgba(150, 118, 255, .055)) top / 100% calc(100% - 54px) no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='440' height='54'%3E%3Cpath d='M0 12C15.6 41.26 114.4 41.26 130 12C150.4 51.9 279.6 51.9 300 12C316.8 45.25 423.2 45.25 440 12V0H0Z' fill='rgb(150,118,255)' fill-opacity='.055'/%3E%3Cpath d='M0 12C15.6 41.26 114.4 41.26 130 12C150.4 51.9 279.6 51.9 300 12C316.8 45.25 423.2 45.25 440 12' fill='none' stroke='rgb(206,192,255)' stroke-opacity='.16' stroke-width='1'/%3E%3C/svg%3E") left bottom / 440px 54px repeat-x;
+}
+.velo-cercano .velo-tela {
+  left: -550px; right: -550px; animation-name: deslizar-inverso; animation-duration: 98s;
+  background:
+    linear-gradient(to bottom, rgba(150, 118, 255, 0) 30%, rgba(150, 118, 255, .045)) top / 100% calc(100% - 60px) no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='550' height='60'%3E%3Cpath d='M0 12C22.8 49.24 167.2 49.24 190 12C208 41.26 322 41.26 340 12C365.2 54.56 524.8 54.56 550 12V0H0Z' fill='rgb(150,118,255)' fill-opacity='.045'/%3E%3Cpath d='M0 12C22.8 49.24 167.2 49.24 190 12C208 41.26 322 41.26 340 12C365.2 54.56 524.8 54.56 550 12' fill='none' stroke='rgb(206,192,255)' stroke-opacity='.11' stroke-width='1'/%3E%3C/svg%3E") left bottom / 550px 60px repeat-x;
+}
+@keyframes deslizar { from { transform: translateX(0); } to { transform: translateX(440px); } }
+@keyframes deslizar-inverso { from { transform: translateX(0); } to { transform: translateX(-550px); } }
+@keyframes mecer { from { transform: translateY(-4px); } to { transform: translateY(5px); } }
 .login-panel { display: flex; align-items: center; justify-content: center; padding: 3rem 1.25rem; }
 .login-formulario { width: 100%; max-width: 380px; animation: aparecer var(--ph-lento) var(--ph-salida) both; }
 .login-formulario .titulo { margin-bottom: .1rem; }
@@ -777,6 +815,10 @@ fieldset.campo legend { float: none; width: auto; font-size: .9rem; }
   .modulo-codigo { display: none; }
   .login { grid-template-columns: 1fr; min-height: auto; }
   .login-marca { padding: 2.25rem 1.5rem 2rem; gap: .9rem; }
+  .velo-lejano { height: calc(100% + 30px); }   /* en el celular solo asoma la orilla, bajo el texto */
+  .velo-cercano, .anillo, .halo-3 { display: none; }
+  .halo-1 { width: 60%; top: 0; }
+  .halo-2 { width: 50%; top: 100%; }
   .login-marca .marca-xl .marca-fantasma { width: 2.8rem; height: 2.8rem; }
   .login-marca .marca-xl .marca-texto { font-size: 2rem; }
   .login-descripcion { font-size: 1rem; }
@@ -789,7 +831,7 @@ fieldset.campo legend { float: none; width: auto; font-size: .9rem; }
     animation-duration: 1ms !important; animation-iteration-count: 1 !important;
     transition-duration: 1ms !important; scroll-behavior: auto !important;
   }
-  .login-marca .marca-fantasma { animation: none; }
+  .login-marca .marca-fantasma, .velo, .velo-tela { animation: none; }
 }
 .sin-salto { white-space: nowrap; }
 .tabla-ajustada th { white-space: normal; }
