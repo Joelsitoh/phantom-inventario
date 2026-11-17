@@ -9,7 +9,7 @@ from .models import TipoDocumento
 
 
 class FormularioAgregarProducto(ConErroresMarcados, forms.Form):
-    """Bloque «Producto» de i_RegistrarVenta (pasos 3–4)."""
+    """Bloque «Producto» de i_RegistrarVenta (pasos 3-4)."""
 
     texto = forms.CharField(
         label="Código o nombre", max_length=150,

@@ -1,4 +1,4 @@
-"""E1 – Restricciones de Categoría y Producto."""
+"""E1 - Restricciones de Categoría y Producto."""
 
 from decimal import Decimal
 

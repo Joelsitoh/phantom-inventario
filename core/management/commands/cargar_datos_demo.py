@@ -35,8 +35,11 @@ SEDES = [
 ]
 
 USUARIOS = [
-    # usuario (inicial del nombre + primer apellido, sin tildes), nombres, apellidos, dni, rol, código de sede
-    ("asalazar", "Andrea", "Salazar Ruiz", "70000001", Rol.ADMINISTRADOR, None),
+    # usuario (inicial del nombre + primer apellido, sin tildes ni ñ), nombres, apellidos, dni, rol, código de sede
+    # Administradores: los 3 integrantes del equipo (en una empresa real hay más de uno, para no depender de una persona).
+    ("jmarinas", "Joel", "Mariñas Rios", "70000001", Rol.ADMINISTRADOR, None),
+    ("xamador", "Xiomara", "Amador Contreras", "70000003", Rol.ADMINISTRADOR, None),
+    ("jroque", "Jean", "Roque Saavedra", "70000004", Rol.ADMINISTRADOR, None),
     ("cmendoza", "Carlos", "Mendoza Paz", "70000002", Rol.COMPRAS, None),
     ("vrios", "Valeria", "Ríos Castro", "70000011", Rol.VENDEDOR, "TRU"),
     ("lvega", "Luis", "Vega Torres", "70000012", Rol.ALMACENERO, "TRU"),
@@ -51,7 +54,8 @@ USUARIOS = [
 ]
 
 # Nombres de usuario de versiones anteriores (por rol): se renombran para no perder su historial.
-RENOMBRES = {"admin": "asalazar", "compras": "cmendoza", "vendedor.tru": "vrios", "almacen.tru": "lvega",
+# «asalazar» (administradora de ejemplo) pasa a ser «jmarinas»: el mismo registro, sin perder su historial.
+RENOMBRES = {"admin": "asalazar", "asalazar": "jmarinas", "compras": "cmendoza", "vendedor.tru": "vrios", "almacen.tru": "lvega",
              "vendedor.cix": "mchavez", "almacen.cix": "jquispe", "vendedor.piu": "sramos", "almacen.piu": "dflores"}
 
 CATEGORIAS = [

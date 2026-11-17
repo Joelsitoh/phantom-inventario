@@ -101,7 +101,7 @@ class FormularioUsuario(FormularioModelo):
         fields = ["username", "first_name", "last_name", "dni", "email", "rol", "sede"]
         labels = {"username": "Nombre de usuario", "first_name": "Nombres", "last_name": "Apellidos",
                   "email": "Correo (opcional)", "dni": "DNI"}
-        help_texts = {"username": "Uno por persona: inicial del nombre + primer apellido, sin tildes (ej.: asalazar). Si ya existe, agregue la inicial del segundo apellido (asalazarr). No se cambia después."}
+        help_texts = {"username": "Uno por persona: inicial del nombre + primer apellido, sin tildes ni ñ (ej.: jmarinas para Joel Mariñas). Si ya existe, agregue la inicial del segundo apellido (jmarinasr). No se cambia después."}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

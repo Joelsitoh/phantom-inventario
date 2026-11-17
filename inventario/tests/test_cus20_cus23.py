@@ -1,4 +1,4 @@
-"""E5 – CUS20 Registrar ajuste de inventario (básico, 6.1, 6.2) y CUS23 Consultar movimientos."""
+"""E5 - CUS20 Registrar ajuste de inventario (básico, 6.1, 6.2) y CUS23 Consultar movimientos."""
 
 from datetime import timedelta
 

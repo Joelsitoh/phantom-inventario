@@ -1,4 +1,4 @@
-"""E9 – CUS21 Registrar transferencia (básico, 5.1, 6.1, 6.2, 7.1) y CUS22 Confirmar recepción."""
+"""E9 - CUS21 Registrar transferencia (básico, 5.1, 6.1, 6.2, 7.1) y CUS22 Confirmar recepción."""
 
 from django.test import TestCase
 from django.urls import reverse

@@ -1,4 +1,4 @@
-"""E3 – CUS10 Consultar stock."""
+"""E3 - CUS10 Consultar stock."""
 
 from django.test import TestCase
 from django.urls import reverse

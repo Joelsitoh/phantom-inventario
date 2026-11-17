@@ -1,4 +1,4 @@
-"""Vistas del catálogo: CUS04 Categorías y CUS05–CUS08 Productos (solo reciben, llaman al servicio y muestran)."""
+"""Vistas del catálogo: CUS04 Categorías y CUS05-CUS08 Productos (solo reciben, llaman al servicio y muestran)."""
 
 from django.shortcuts import get_object_or_404
 from django.views.decorators.http import require_POST
@@ -26,7 +26,7 @@ CATEGORIAS = Mantenimiento(
 )
 
 PRODUCTOS = Mantenimiento(
-    titulo="Productos", singular="producto", femenino=False, caso="CUS05–CUS08",
+    titulo="Productos", singular="producto", femenino=False, caso="CUS05-CUS08",
     descripcion="Catálogo de la cadena. Un producto nuevo nace con stock 0 en todas las sedes.",
     urls={"lista": "catalogo:productos", "nuevo": "catalogo:producto_nuevo",
           "modificar": "catalogo:producto_modificar", "estado": "catalogo:producto_estado"},

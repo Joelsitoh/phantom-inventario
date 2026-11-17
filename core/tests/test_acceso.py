@@ -1,4 +1,4 @@
-"""E2 – CUS01 Iniciar/cerrar sesión, permisos por rol (RNF02, RNF03, RF03) y páginas de error."""
+"""E2 - CUS01 Iniciar/cerrar sesión, permisos por rol (RNF02, RNF03, RF03) y páginas de error."""
 
 from datetime import timedelta
 

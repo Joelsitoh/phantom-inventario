@@ -1,4 +1,4 @@
-"""E1 – Restricciones de stock, movimientos y transferencias."""
+"""E1 - Restricciones de stock, movimientos y transferencias."""
 
 from django.db import IntegrityError, transaction
 from django.test import TestCase

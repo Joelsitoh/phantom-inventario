@@ -52,7 +52,7 @@ def ajuste(request):
     busqueda = FormularioBuscarProducto(request.GET if "texto" in request.GET else None)
     producto, coincidencias, no_encontrado = None, [], False
 
-    # Pasos 2–4: buscar el producto (por código o nombre) y mostrar su stock en la sede.
+    # Pasos 2-4: buscar el producto (por código o nombre) y mostrar su stock en la sede.
     elegido = request.POST.get("producto") or request.GET.get("producto")
     if elegido:
         producto = services.obtener_producto_activo(elegido)
@@ -62,7 +62,7 @@ def ajuste(request):
             producto, coincidencias = coincidencias[0], []
         no_encontrado = not producto and not coincidencias
 
-    # Pasos 5–7: tipo, cantidad y motivo → registrar (flujos alternos 6.1 y 6.2).
+    # Pasos 5-7: tipo, cantidad y motivo → registrar (flujos alternos 6.1 y 6.2).
     formulario = FormularioAjuste(request.POST or None)
     if request.method == "POST":
         if producto is None:
@@ -148,14 +148,14 @@ def _pantalla_transferencia(request, borrador, form_producto=None, form_envio=No
 
 @rol_requerido(ALMACENERO)
 def transferencia_nueva(request):
-    """CUS21 pasos 1–2: sede de origen fija (la del usuario) y detalle en armado."""
+    """CUS21 pasos 1-2: sede de origen fija (la del usuario) y detalle en armado."""
     return _pantalla_transferencia(request, _borrador_tr(request))
 
 
 @rol_requerido(ALMACENERO)
 @require_POST
 def transferencia_agregar(request):
-    """Operación «Agregar» (pasos 3–5; c_VerificarStock en la sede de origen; alterno 5.1)."""
+    """Operación «Agregar» (pasos 3-5; c_VerificarStock en la sede de origen; alterno 5.1)."""
     borrador = _borrador_tr(request)
     sede = request.user.sede
     formulario = FormularioProductoTransferencia(request.POST)
@@ -200,7 +200,7 @@ def transferencia_destino(request):
 @rol_requerido(ALMACENERO)
 @require_POST
 def transferencia_registrar(request):
-    """Operación «Registrar envío» (pasos 7–8; c_RegistrarTransferencia; alterno 7.1)."""
+    """Operación «Registrar envío» (pasos 7-8; c_RegistrarTransferencia; alterno 7.1)."""
     borrador = _borrador_tr(request)
     form_envio = FormularioEnvio(request.POST, sede_origen=request.user.sede)
     destino = form_envio.cleaned_data["sede_destino"] if form_envio.is_valid() else None

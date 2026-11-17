@@ -1,6 +1,6 @@
 """Modelos de la app inventario (PLAN_SISTEMA sección 4).
 
-- ProductoSede: tabla de diseño = la relación Producto–Sede del dominio con su atributo stock (README 6.1).
+- ProductoSede: tabla de diseño = la relación Producto-Sede del dominio con su atributo stock (README 6.1).
 - MovimientoInventario: historial; no se modifica ni se elimina (RN06).
 - Transferencia y DetalleTransferencia.
 
@@ -107,7 +107,7 @@ class MovimientoInventario(models.Model):
         raise ErrorDeNegocio(MENSAJE_RN06)
 
     def __str__(self):
-        return f"{self.get_tipo_display()} – {self.producto.codigo} x{self.cantidad} ({self.sede})"
+        return f"{self.get_tipo_display()} - {self.producto.codigo} x{self.cantidad} ({self.sede})"
 
 
 class EstadoTransferencia(models.TextChoices):

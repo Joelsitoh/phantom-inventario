@@ -1,4 +1,4 @@
-"""E4 – CUS05 Registrar producto (flujo básico y alternos 3.1, 4.1, 4.2), CUS06, CUS07, CUS08 y CUS04."""
+"""E4 - CUS05 Registrar producto (flujo básico y alternos 3.1, 4.1, 4.2), CUS06, CUS07, CUS08 y CUS04."""
 
 from django.test import TestCase
 from django.urls import reverse
@@ -34,7 +34,7 @@ class Cus05RegistrarProductoTest(TestCase):
     def test_cus05_basico_registra_activo_con_stock_0_en_cada_sede_activa(self):
         respuesta = self.client.post(URL_NUEVO, datos_producto(categoria=self.categoria.pk), follow=True)
         self.assertRedirects(respuesta, URL_LISTA)
-        self.assertContains(respuesta, "Producto «7751234567890 – Hollow Knight» registrado correctamente.")
+        self.assertContains(respuesta, "Producto «7751234567890 - Hollow Knight» registrado correctamente.")
         producto = Producto.objects.get(codigo="7751234567890")
         self.assertTrue(producto.activo)
         filas = ProductoSede.objects.filter(producto=producto)

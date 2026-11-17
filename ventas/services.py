@@ -45,7 +45,7 @@ def _cantidad_en_borrador(borrador, producto_id):
 
 
 def productos_para_vender(texto, sede):
-    """Paso 3–4: productos activos que coinciden con el código o el nombre, con su stock en la sede."""
+    """Paso 3-4: productos activos que coinciden con el código o el nombre, con su stock en la sede."""
     productos = list(buscar_producto(texto).order_by("nombre")[:15])
     stocks = dict(ProductoSede.objects.filter(sede=sede, producto__in=productos).values_list("producto_id", "stock"))
     return [{"producto": p, "stock": stocks.get(p.pk, 0)} for p in productos]
@@ -161,7 +161,7 @@ def generar_comprobante(comprobante):
 
 
 def registrar_venta(vendedor, datos_cliente, items):
-    """c_RegistrarVenta (CUS12 paso 6–7). Todo o nada (RNF08).
+    """c_RegistrarVenta (CUS12 paso 6-7). Todo o nada (RNF08).
 
     `items` = [{"producto_id", "cantidad"}] del borrador. Valida (flujo alterno 6.1), registra al
     cliente si es nuevo, guarda el comprobante con su detalle, genera el número (CUS13) y descuenta

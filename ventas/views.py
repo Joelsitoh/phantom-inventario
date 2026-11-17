@@ -60,11 +60,11 @@ def _pantalla(request, borrador, form_producto=None, form_cliente=None, coincide
 # --- i_RegistrarVenta ---
 @rol_requerido(VENDEDOR)
 def registrar_venta(request):
-    """CUS12 paso 1–2: muestra la pantalla con el borrador actual."""
+    """CUS12 paso 1-2: muestra la pantalla con el borrador actual."""
     return _pantalla(request, _borrador(request))
 
 
-# --- Operación «Agregar» (pasos 3–4; c_VerificarStock; alternos 4.1 y 4.2) ---
+# --- Operación «Agregar» (pasos 3-4; c_VerificarStock; alternos 4.1 y 4.2) ---
 @rol_requerido(VENDEDOR)
 @require_POST
 def agregar_producto(request):
@@ -127,7 +127,7 @@ def buscar_cliente(request):
     return _pantalla(request, borrador, form_cliente=formulario)
 
 
-# --- Operación «Confirmar venta» (pasos 6–8; c_RegistrarVenta → c_GenerarComprobante; alterno 6.1) ---
+# --- Operación «Confirmar venta» (pasos 6-8; c_RegistrarVenta → c_GenerarComprobante; alterno 6.1) ---
 @rol_requerido(VENDEDOR)
 @require_POST
 def confirmar_venta(request):

@@ -1,4 +1,4 @@
-"""E4 – CUS02 Usuarios, CUS03 Sedes y CUS09 Proveedores."""
+"""E4 - CUS02 Usuarios, CUS03 Sedes y CUS09 Proveedores."""
 
 from django.test import TestCase
 from django.urls import reverse

@@ -1,4 +1,4 @@
-"""E3 – Núcleo de inventario (PLAN_SISTEMA secciones 6 y 10)."""
+"""E3 - Núcleo de inventario (PLAN_SISTEMA secciones 6 y 10)."""
 
 import threading
 import time

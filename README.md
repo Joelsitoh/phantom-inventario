@@ -6,9 +6,9 @@ Tecnología: **Python 3.13 + Django 5.2**, **PostgreSQL**, plantillas de Django 
 
 ## 1. Qué instalar (una vez por computadora)
 
-1. **Python 3.13** – https://www.python.org/downloads/ (marcar «Add python.exe to PATH»).
-2. **Git** – https://git-scm.com/download/win
-3. **PostgreSQL 17** – https://www.postgresql.org/download/windows/ (instalador EDB). Dejar el puerto **5432** y **anotar la contraseña** del usuario `postgres`. Marcar *pgAdmin 4* y *Command Line Tools*.
+1. **Python 3.13** - https://www.python.org/downloads/ (marcar «Add python.exe to PATH»).
+2. **Git** - https://git-scm.com/download/win
+3. **PostgreSQL 17** - https://www.postgresql.org/download/windows/ (instalador EDB). Dejar el puerto **5432** y **anotar la contraseña** del usuario `postgres`. Marcar *pgAdmin 4* y *Command Line Tools*.
 4. **VS Code** (recomendado).
 
 ## 2. Preparar el proyecto
@@ -50,13 +50,22 @@ Todos tienen la contraseña **`Phantom.2026`** (solo para pruebas; se crean con 
 
 | Usuario | Persona | Rol | Sede |
 |---|---|---|---|
-| `asalazar` | Andrea Salazar Ruiz | Administrador | Todas |
+| `jmarinas` | Joel Mariñas Rios | Administrador | Todas |
+| `xamador` | Xiomara Amador Contreras | Administrador | Todas |
+| `jroque` | Jean Roque Saavedra | Administrador | Todas |
 | `cmendoza` | Carlos Mendoza Paz | Encargado de Compras | Todas |
-| `vrios` · `lvega` | Valeria Ríos · Luis Vega | Vendedor · Almacenero | Phantom Trujillo |
-| `mchavez` · `jquispe` | María Chávez · Jorge Quispe | Vendedor · Almacenero | Phantom Chiclayo |
-| `sramos` · `dflores` | Sofía Ramos · Diego Flores | Vendedor · Almacenero | Phantom Piura |
-| `rparedes` · `lcampos` | Renzo Paredes · Lucía Campos | Vendedor · Almacenero | Phantom Jockey Plaza (Lima) |
-| `ktorres` · `gnunez` | Kevin Torres · Gabriela Núñez | Vendedor · Almacenero | Phantom Plaza Norte (Lima) |
+| `vrios` | Valeria Ríos Castro | Vendedor | Phantom Trujillo |
+| `lvega` | Luis Vega Torres | Almacenero | Phantom Trujillo |
+| `mchavez` | María Chávez León | Vendedor | Phantom Chiclayo |
+| `jquispe` | Jorge Quispe Rojas | Almacenero | Phantom Chiclayo |
+| `sramos` | Sofía Ramos Díaz | Vendedor | Phantom Piura |
+| `dflores` | Diego Flores Silva | Almacenero | Phantom Piura |
+| `rparedes` | Renzo Paredes Huamán | Vendedor | Phantom Jockey Plaza (Lima) |
+| `lcampos` | Lucía Campos Arce | Almacenero | Phantom Jockey Plaza (Lima) |
+| `ktorres` | Kevin Torres Salas | Vendedor | Phantom Plaza Norte (Lima) |
+| `gnunez` | Gabriela Núñez Ortiz | Almacenero | Phantom Plaza Norte (Lima) |
+
+Los administradores son los 3 integrantes del equipo. El nombre de usuario no lleva tildes ni «ñ» (como un correo: Mariñas → `jmarinas`); el nombre completo sí las lleva.
 
 Cada persona tiene su propio usuario (inicial del nombre + primer apellido, sin tildes) para que el sistema sepa quién hizo cada venta o movimiento. Si se repite, se agrega la inicial del segundo apellido. Al iniciar sesión no importan las mayúsculas del usuario; la contraseña sí debe ser exacta. Lima tiene dos tiendas: cada tienda es una sede con su propio almacén.
 

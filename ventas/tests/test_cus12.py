@@ -1,4 +1,4 @@
-"""E6 – CUS12 Registrar venta (básico y alternos 4.1, 4.2, 5.1, 5.2, 6.1), CUS11 y CUS13."""
+"""E6 - CUS12 Registrar venta (básico y alternos 4.1, 4.2, 5.1, 5.2, 6.1), CUS11 y CUS13."""
 
 from decimal import Decimal
 

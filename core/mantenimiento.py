@@ -1,7 +1,7 @@
 """Pantallas genéricas de mantenimiento: listado con buscador, formulario y Activar/Desactivar.
 
 Las usan Usuarios (CUS02), Sedes (CUS03), Categorías (CUS04), Proveedores (CUS09) y
-Productos (CUS05–CUS08), así no se repite el mismo código cinco veces (PLAN_SISTEMA 8).
+Productos (CUS05-CUS08), así no se repite el mismo código cinco veces (PLAN_SISTEMA 8).
 
 Esto es capa de VISTA: recibe la petición, llama al servicio de cada app y muestra la
 pantalla. Las reglas del negocio están en los services.py; aquí no hay ninguna.

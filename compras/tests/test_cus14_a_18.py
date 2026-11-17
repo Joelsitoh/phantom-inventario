@@ -1,4 +1,4 @@
-"""E7 – CUS14 Alertas, CUS15 Solicitud, CUS16 Generar orden (básico, 4.1, 7.1, 8.1), CUS17 y CUS18."""
+"""E7 - CUS14 Alertas, CUS15 Solicitud, CUS16 Generar orden (básico, 4.1, 7.1, 8.1), CUS17 y CUS18."""
 
 from decimal import Decimal
 
@@ -42,7 +42,7 @@ class Cus14AlertasTest(BaseCompras):
         self.client.force_login(self.alm_tru)
         alertas = self.client.get(reverse("inventario:alertas")).context["alertas"]
         self.assertEqual([(a["producto"], a["sede"]) for a in alertas], [(self.halo, self.trujillo)])  # Forza 9 > 3: no
-        self.assertEqual(alertas[0]["sugerido"], 4)   # 2 × 3 − 2
+        self.assertEqual(alertas[0]["sugerido"], 4)   # 2 × 3 - 2
         self.client.force_login(self.compras)
         alertas = self.client.get(reverse("inventario:alertas")).context["alertas"]
         self.assertEqual({a["producto"] for a in alertas}, {self.halo, self.joycon})
@@ -79,7 +79,7 @@ class Cus14AlertasTest(BaseCompras):
 
     def test_cus14_lo_que_viene_no_alcanza_sugiere_solo_la_diferencia(self):
         # 2 en el estante + 1 en camino = 3, que no supera el mínimo 3: se puede pedir la diferencia
-        # para llegar al doble del mínimo (6 − 3 = 3), no los 4 que se sugerirían sin contar lo que viene.
+        # para llegar al doble del mínimo (6 - 3 = 3), no los 4 que se sugerirían sin contar lo que viene.
         self.orden_de_halo(1)
         self.client.force_login(self.alm_tru)
         respuesta = self.client.get(reverse("inventario:alertas"))

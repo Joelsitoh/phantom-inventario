@@ -15,14 +15,14 @@ Resultado al 15/11/2026: **223 pruebas automáticas en verde** sobre PostgreSQL 
 | **Búsquedas y filtros** (funcional) | Buscan por parte del texto, sin importar mayúsculas, tildes ni espacios; código completo en venta, ajuste y transferencia; filtros combinados; «sin resultados». | `core/tests/test_busquedas.py` | 13 |
 | **Valores límite** (Boundary Value Analysis) | El valor justo en el borde se acepta y el que lo pasa por uno se rechaza: cantidad 0/1/9999/10000, vender todo el stock y uno más, alerta con stock = mínimo y mínimo + 1, DNI de 7/8/9 dígitos, RUC de 10/11/12, carné de 8/9/12/13, precio 0.00/0.01, precio = costo y un céntimo menos, monto máximo S/ 99,999.99, fechas iguales y cruzadas, 30 de febrero. | `core/tests/test_valores_limite.py` | 15 |
 | **Negativas** (Negative Testing) | Lo que no se debe aceptar: contraseña con espacio o en minúsculas, usuario con espacio, campos vacíos, letras/decimales/negativos en cantidades, costo «nan», direcciones inventadas (404), parámetros manipulados, GET en acciones que cambian datos (405), formulario sin token (403). Nunca debe salir error 500 ni guardarse nada. | `core/tests/test_pruebas_negativas.py` y los `fa…` de cada CUS | 17 |
-| **Reglas de negocio** | Cada regla RN01–RN17 tiene al menos una prueba (tabla de la sección 2). | repartidas | — |
-| **Seguridad y acceso** (RNF01–RNF03) | Contraseña cifrada, sesión obligatoria, cierre a los 30 min, cada rol solo entra a sus pantallas, nadie ve datos de otra sede, inyección SQL en el login, código HTML en nombres (XSS), token CSRF. | `core/tests/test_acceso.py` y `test_pruebas_negativas.py` | 20 + 9 |
+| **Reglas de negocio** | Cada regla RN01-RN17 tiene al menos una prueba (tabla de la sección 2). | repartidas | - |
+| **Seguridad y acceso** (RNF01-RNF03) | Contraseña cifrada, sesión obligatoria, cierre a los 30 min, cada rol solo entra a sus pantallas, nadie ve datos de otra sede, inyección SQL en el login, código HTML en nombres (XSS), token CSRF. | `core/tests/test_acceso.py` y `test_pruebas_negativas.py` | 20 + 9 |
 | **Integridad de la base de datos** (unitarias de modelo) | Restricciones UNIQUE y CHECK: código duplicado, stock negativo, DNI de 8 dígitos, movimientos que no se modifican, numeración correlativa. Se prueban directo contra PostgreSQL, saltándose las pantallas. | `test_modelos.py` (4 apps) | 30 |
 | **Unitarias del núcleo** | La única función que cambia el stock (`actualizar_stock`): suma, resta, crea el movimiento, nunca negativo, todo o nada. | `inventario/tests/test_nucleo.py` | 12 |
 | **Concurrencia** (RNF08) | Dos ventas del último producto al mismo tiempo: solo una pasa. Al confirmar se vuelve a verificar el stock. | `test_rnf08_…`, `test_cus12_concurrencia_…`, `test_cus21_al_registrar_…` | 3 |
 | **Regresión** | Toda la batería se corre después de cada cambio; un cambio no se sube si alguna falla. | todas | 223 |
 | **Datos de prueba** | El comando de datos demo se puede correr varias veces sin duplicar y renombra los usuarios antiguos sin perder su historial. | `core/tests/test_datos_demo.py` | 5 |
-| **Exploratorias y de aceptación** (manuales) | Recorrido en el navegador con los 4 roles pensando qué debería pasar en cada pantalla (sección 3). | — | — |
+| **Exploratorias y de aceptación** (manuales) | Recorrido en el navegador con los 4 roles pensando qué debería pasar en cada pantalla (sección 3). | - | - |
 
 ## 2. Reglas de negocio y su prueba
 

@@ -1,4 +1,4 @@
-"""E10 – CUS24 Generar reporte de inventario (básico, 4.1, 4.2) y CUS25 Exportar reporte."""
+"""E10 - CUS24 Generar reporte de inventario (básico, 4.1, 4.2) y CUS25 Exportar reporte."""
 
 from decimal import Decimal
 from io import BytesIO
@@ -85,7 +85,7 @@ class Cus24ReporteTest(TestCase):
         self.assertEqual(hoja["G8"].value, "=SUM(G6:G7)")
         self.assertEqual(hoja.freeze_panes, "A6")
         minimo = load_workbook(BytesIO(self.client.get(URL_EXPORTAR, {"tipo": "MINIMO", "formato": "excel"}).content)).active
-        self.assertEqual(minimo["G6"].value, "=F6-E6")                      # faltante = mínimo − stock
+        self.assertEqual(minimo["G6"].value, "=F6-E6")                      # faltante = mínimo - stock
         self.assertEqual(minimo["G7"].value, "=SUM(G6:G6)")
 
     def test_cus25_no_exporta_si_no_hay_informacion(self):

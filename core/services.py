@@ -56,7 +56,7 @@ def datos_pantalla_principal(usuario):
 
     def movimientos(consulta):
         return [{"titulo": m.producto.nombre, "detalle": f"{m.get_tipo_display()}, {m.sede.nombre}",
-                 "valor": f"{'+' if es_entrada(m.tipo) else '−'}{abs(m.cantidad)}", "positivo": es_entrada(m.tipo),
+                 "valor": f"{'+' if es_entrada(m.tipo) else '-'}{abs(m.cantidad)}", "positivo": es_entrada(m.tipo),
                  "fecha": m.fecha_hora, "url": None}
                 for m in consulta.select_related("producto", "sede").order_by("-fecha_hora", "-id")[:5]]
 
@@ -253,7 +253,7 @@ def registrar_usuario(datos, usuario_actual):
     if not username:
         raise DatosNoValidos("Ingrese el nombre de usuario.", campo="username")
     if not re.fullmatch(r"[a-z0-9.]{3,30}", username):   # uno por persona: inicial del nombre + primer apellido
-        raise DatosNoValidos("Use de 3 a 30 letras sin tildes, números o punto, sin espacios. Ej.: asalazar.",
+        raise DatosNoValidos("Use de 3 a 30 letras sin tildes, números o punto, sin espacios. Ej.: jmarinas.",
                              campo="username")
     if Usuario.objects.filter(username__iexact=username).exists():
         raise DatosNoValidos("Ese nombre de usuario ya existe.", campo="username")

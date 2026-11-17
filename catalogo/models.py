@@ -52,4 +52,4 @@ class Producto(models.Model):
         ]
 
     def __str__(self):
-        return f"{self.codigo} – {self.nombre}"
+        return f"{self.codigo} - {self.nombre}"

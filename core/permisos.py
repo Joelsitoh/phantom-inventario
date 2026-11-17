@@ -62,12 +62,12 @@ MENU = [
     OpcionMenu("Administración", "Usuarios", "CUS02", "core:usuarios", (ADMIN,), "bi-people"),
     OpcionMenu("Administración", "Sedes", "CUS03", "core:sedes", (ADMIN,), "bi-shop"),
     OpcionMenu("Administración", "Categorías", "CUS04", "catalogo:categorias", (ADMIN,), "bi-tags"),
-    OpcionMenu("Administración", "Productos", "CUS05–CUS08", "catalogo:productos", (ADMIN,), "bi-controller"),
+    OpcionMenu("Administración", "Productos", "CUS05-CUS08", "catalogo:productos", (ADMIN,), "bi-controller"),
     # Vendedor
     OpcionMenu("Ventas", "Registrar venta", "CUS12, CUS13", "ventas:registrar_venta", (VENDEDOR,), "bi-cart"),
     # Encargado de Compras
     OpcionMenu("Compras", "Proveedores", "CUS09", "compras:proveedores", (COMPRAS,), "bi-truck"),
-    OpcionMenu("Compras", "Órdenes de compra", "CUS16–CUS18", "compras:ordenes", (COMPRAS,), "bi-receipt"),
+    OpcionMenu("Compras", "Órdenes de compra", "CUS16-CUS18", "compras:ordenes", (COMPRAS,), "bi-receipt"),
     # Almacenero y Compras
     OpcionMenu("Almacén", "Alertas de stock mínimo", "CUS14", "inventario:alertas", (ALMACENERO, COMPRAS), "bi-exclamation-triangle"),
     # Almacenero

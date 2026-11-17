@@ -358,7 +358,7 @@ def anular_orden(encargado, orden):
 
 
 # ---------------------------------------------------------------------------
-# CUS19 Registrar recepción de mercadería (c_RegistrarRecepcion) — Almacenero de la sede de destino
+# CUS19 Registrar recepción de mercadería (c_RegistrarRecepcion) - Almacenero de la sede de destino
 # ---------------------------------------------------------------------------
 
 ESTADOS_POR_RECIBIR = [EstadoOrden.EMITIDA, EstadoOrden.RECIBIDA_PARCIALMENTE]
@@ -371,7 +371,7 @@ def obtener_ordenes_pendientes(sede):
 
 
 def obtener_detalle_orden(pk, sede):
-    """Pasos 3–4: la orden elegida (solo si es de la sede y sigue pendiente) con lo pedido, recibido y pendiente."""
+    """Pasos 3-4: la orden elegida (solo si es de la sede y sigue pendiente) con lo pedido, recibido y pendiente."""
     try:
         orden = obtener_ordenes_pendientes(sede).filter(pk=int(pk)).first()
     except (TypeError, ValueError):
@@ -400,7 +400,7 @@ def _entero_no_negativo(valor, nombre_producto, campo):
 
 
 def registrar_recepcion(almacenero, orden, cantidades, guia_remision, observaciones=""):
-    """c_RegistrarRecepcion (CUS19 pasos 5–8). Todo o nada (RNF08).
+    """c_RegistrarRecepcion (CUS19 pasos 5-8). Todo o nada (RNF08).
 
     `cantidades` = {id del detalle de la orden: cantidad recibida (texto o número)}.
     Valida (alterno 6.1: alguna supera lo pendiente, todas son cero o falta la guía), guarda la

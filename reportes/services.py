@@ -27,7 +27,7 @@ def obtener_sedes():
 
 
 def generar_reporte(tipo, sede=None):
-    """c_GenerarReporte (CUS24 pasos 3–4). `sede` = None significa «Todas» (una fila por producto y sede).
+    """c_GenerarReporte (CUS24 pasos 3-4). `sede` = None significa «Todas» (una fila por producto y sede).
 
     Devuelve un diccionario con columnas, filas y totales. Si no hay filas, `vacio` es True
     (flujo alterno 4.1 «No existe información»).

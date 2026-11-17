@@ -31,7 +31,9 @@ class DatosDemoTest(TestCase):
                                               dni="70000001", rol=Rol.ADMINISTRADOR)
         call_command("cargar_datos_demo", stdout=StringIO())
         antiguo.refresh_from_db()
-        self.assertEqual(antiguo.username, "asalazar")           # el mismo registro, con su historial
+        self.assertEqual(antiguo.username, "jmarinas")           # el mismo registro, con su historial
+        self.assertEqual(antiguo.get_full_name(), "Joel Mariñas Rios")
+        self.assertEqual(Usuario.objects.filter(rol=Rol.ADMINISTRADOR).count(), 3)   # los 3 del equipo
         self.assertFalse(Usuario.objects.filter(username__in=["admin", "compras", "vendedor.tru"]).exists())
 
 

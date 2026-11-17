@@ -75,7 +75,7 @@ class InicioPorRolTest(TestCase):
         ventas.registrar_venta(self.vendedor, {"tipo": "DNI", "numero": "72345678", "nombre": "Ana Torres"}, borrador["items"])
         respuesta, _ = self.datos(self.admin)
         filas = respuesta.context["recientes"]["filas"]
-        self.assertEqual((filas[0]["valor"], filas[0]["positivo"]), ("−2", False))   # salida por venta
+        self.assertEqual((filas[0]["valor"], filas[0]["positivo"]), ("-2", False))   # salida por venta
         self.assertEqual((filas[1]["valor"], filas[1]["positivo"]), ("+5", True))    # inventario inicial
 
     def test_cada_cifra_lleva_a_una_pantalla_que_el_rol_puede_abrir(self):

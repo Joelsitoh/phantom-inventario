@@ -208,14 +208,14 @@ def _guardar_cambios_del_detalle(request, borrador):
 
 @rol_requerido(COMPRAS)
 def orden_nueva(request):
-    """CUS16 pasos 1–2: muestra i_GenerarOrden con el borrador actual."""
+    """CUS16 pasos 1-2: muestra i_GenerarOrden con el borrador actual."""
     return _pantalla_orden(request, _borrador(request))
 
 
 @rol_requerido(COMPRAS)
 @require_POST
 def orden_elegir(request):
-    """Operación «Ver solicitudes»: fija proveedor y sede de destino (pasos 2–4; alterno 4.1 si no hay)."""
+    """Operación «Ver solicitudes»: fija proveedor y sede de destino (pasos 2-4; alterno 4.1 si no hay)."""
     borrador = _borrador(request)
     encabezado = FormularioEncabezadoOrden(request.POST)
     if not encabezado.is_valid():
@@ -301,7 +301,7 @@ def orden_actualizar(request):
 @rol_requerido(COMPRAS)
 @require_POST
 def orden_generar(request):
-    """Operación «Generar orden» (pasos 8–9; c_GenerarOrden; alterno 8.1)."""
+    """Operación «Generar orden» (pasos 8-9; c_GenerarOrden; alterno 8.1)."""
     borrador = _borrador(request)
     try:
         services.actualizar_cantidades(borrador, _leer_cambios(request, borrador))
@@ -327,7 +327,7 @@ def orden_cancelar(request):
 # --- CUS19 Registrar recepción de mercadería (i_RecepcionMercaderia → c_RegistrarRecepcion) ---
 @rol_requerido(ALMACENERO)
 def recepcion(request):
-    """Paso 2: órdenes pendientes de la sede (alterno 2.1). Pasos 3–8: elegir orden, cantidades y guía."""
+    """Paso 2: órdenes pendientes de la sede (alterno 2.1). Pasos 3-8: elegir orden, cantidades y guía."""
     sede = request.user.sede
     orden, detalle = services.obtener_detalle_orden(request.POST.get("orden") or request.GET.get("orden"), sede)
     formulario = FormularioRecepcion(request.POST or None)

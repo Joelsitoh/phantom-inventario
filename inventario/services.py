@@ -317,7 +317,7 @@ def productos_para_transferir(texto, sede):
 
 
 def agregar_a_transferencia(borrador, producto, cantidad, sede_origen):
-    """Pasos 4–5: c_VerificarStock en la sede de origen. Alterno 5.1 si no alcanza (se verifica la suma)."""
+    """Pasos 4-5: c_VerificarStock en la sede de origen. Alterno 5.1 si no alcanza (se verifica la suma)."""
     if producto is None or not producto.activo:
         raise DatosNoValidos("Producto no encontrado.", campo="texto")
     validar_cantidad(cantidad)
@@ -349,7 +349,7 @@ def detalle_de_transferencia(borrador):
 
 
 def registrar_transferencia(almacenero, sede_destino, items):
-    """c_RegistrarTransferencia (CUS21 pasos 7–8). Todo o nada (RNF08).
+    """c_RegistrarTransferencia (CUS21 pasos 7-8). Todo o nada (RNF08).
 
     Valida (alterno 7.1), guarda la transferencia «Enviada» con número TR-… y su detalle, y por cada
     producto llama a c_ActualizarStock (salida por transferencia en la sede de origen), que vuelve a

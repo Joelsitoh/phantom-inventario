@@ -1,4 +1,4 @@
-"""E8 – CUS19 Registrar recepción de mercadería (básico, 2.1, 6.1, 7.1)."""
+"""E8 - CUS19 Registrar recepción de mercadería (básico, 2.1, 6.1, 7.1)."""
 
 from decimal import Decimal
 

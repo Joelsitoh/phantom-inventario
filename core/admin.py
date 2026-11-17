@@ -5,7 +5,7 @@ from django.contrib.auth.admin import UserAdmin
 
 from .models import Sede, Usuario
 
-admin.site.site_header = "PHANTOM – Panel técnico"
+admin.site.site_header = "PHANTOM - Panel técnico"
 admin.site.site_title = "PHANTOM"
 
 

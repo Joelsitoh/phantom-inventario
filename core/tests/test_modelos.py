@@ -1,4 +1,4 @@
-"""E1 – La base de datos rechaza los datos que rompen las reglas (restricciones UNIQUE y CHECK)."""
+"""E1 - La base de datos rechaza los datos que rompen las reglas (restricciones UNIQUE y CHECK)."""
 
 from django.db import IntegrityError, transaction
 from django.test import TestCase

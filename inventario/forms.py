@@ -75,7 +75,7 @@ class FormularioMovimientos(ConErroresMarcados, forms.Form):
 
 
 class FormularioProductoTransferencia(ConErroresMarcados, forms.Form):
-    """Bloque «Producto» de i_RegistrarTransferencia (pasos 3–4)."""
+    """Bloque «Producto» de i_RegistrarTransferencia (pasos 3-4)."""
 
     texto = forms.CharField(label="Código o nombre", max_length=150,
                             error_messages={"required": "Escanee el código o escriba parte del nombre."},

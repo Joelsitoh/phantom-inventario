@@ -1,4 +1,4 @@
-"""Servicios del catálogo (capa de control): CUS04 Categorías y CUS05–CUS08 Productos."""
+"""Servicios del catálogo (capa de control): CUS04 Categorías y CUS05-CUS08 Productos."""
 
 from decimal import Decimal
 

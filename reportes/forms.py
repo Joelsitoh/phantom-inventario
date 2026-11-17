@@ -6,7 +6,7 @@ from core.forms import ConErroresMarcados
 
 
 class FormularioReporte(ConErroresMarcados, forms.Form):
-    """i_Reportes (CUS24 paso 2–3): tipo de reporte y sede («Todas» o una)."""
+    """i_Reportes (CUS24 paso 2-3): tipo de reporte y sede («Todas» o una)."""
 
     tipo = forms.ChoiceField(label="Tipo de reporte", widget=forms.RadioSelect,
                              error_messages={"required": "Seleccione el tipo de reporte.",

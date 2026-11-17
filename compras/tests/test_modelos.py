@@ -1,4 +1,4 @@
-"""E1 – Restricciones de proveedores, órdenes, solicitudes y ventas."""
+"""E1 - Restricciones de proveedores, órdenes, solicitudes y ventas."""
 
 from decimal import Decimal
 
