@@ -121,7 +121,7 @@ El archivo `.env` y la carpeta `.venv/` **no se suben** (están en `.gitignore`)
 ## 9. Sistema publicado en internet (E12)
 
 - **Enlace:** https://phantom-pe.onrender.com (los mismos usuarios de la sección 4).
-- **Aplicación:** Render, plan gratuito (servicio `phantom-pe`, creado a mano el 18/11/2026 con la misma configuración que `render.yaml`; reemplaza al servicio anterior `phantom`, cuya dirección era phantom-0408.onrender.com y no se podía cambiar). Cada `git push` a `main` vuelve a publicar solo.
+- **Aplicación:** Render, plan gratuito (servicio `phantom-pe`, creado a mano el 18/11/2026 con la misma configuración que `render.yaml`. Cada `git push` a `main` vuelve a publicar solo.
 - **Base de datos:** Neon, PostgreSQL, región AWS US East 2 (Ohio), conexión directa (sin «pooling»).
 - **Claves:** `SECRET_KEY` la genera Render; `DATABASE_URL` se pegó a mano en Render (Environment). Ninguna está en el código.
 - **Ojo, plan gratuito:** si nadie entra en unos 15 minutos el sitio «se duerme» y la primera visita tarda cerca de 1 minuto. Antes de exponer, abrirlo con anticipación.
