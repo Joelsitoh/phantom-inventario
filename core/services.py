@@ -116,7 +116,7 @@ def datos_pantalla_principal(usuario):
             dato("Órdenes en curso", OrdenCompra.objects.filter(estado__in=ESTADOS_EN_CURSO).count(),
                  "emitidas o recibidas en parte", reverse("compras:ordenes")),
         ]
-        accion = {"texto": "Nueva orden de compra", "icono": "bi-plus-lg", "url": reverse("compras:orden_nueva")}
+        accion = {"texto": "Nueva orden", "icono": "bi-plus-lg", "url": reverse("compras:orden_nueva")}
         recientes = {"titulo": "Últimas órdenes de compra", "url": reverse("compras:ordenes"), "vacio": "Todavía no hay órdenes.",
                      "filas": [{"titulo": o.numero, "detalle": f"{o.proveedor.razon_social}, para {o.sede_destino.nombre}",
                                 "valor": o.get_estado_display(), "positivo": None, "fecha": o.fecha,
