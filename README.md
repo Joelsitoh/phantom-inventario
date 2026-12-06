@@ -116,6 +116,10 @@ El archivo `.env` y la carpeta `.venv/` **no se suben** (están en `.gitignore`)
 | `docs/pruebas.md` | Las pruebas por tipo (caja negra, valores límite, negativas, reglas de negocio, seguridad…) y el recorrido manual. |
 | `docs/requisitos_no_funcionales.md` | Cada RNF con cómo se cumple y la prueba que lo demuestra (defensa). |
 | `docs/mapa_navegacion.md` | Mapa de pantallas por rol (sección 3.4 Interfaces). |
+| `docs/esquema.sql` | `CREATE TABLE` real de las 17 tablas (sección 3.6). Se regenera con `docs/generar_esquema.py` después de una migración. |
+| `docs/consultas_ejemplo.sql` | Tres INSERT de prueba, la consulta de stock por sede, las reglas de integridad y la prueba de la doble venta del último producto (3.6). |
+| `docs/despliegue.md` | Nodos, versiones, variables de entorno y cómo se publica (4.2 Diagrama de despliegue). |
+| `docs/prueba_desempeno.py` | Prueba de carga y tensión contra RNF04 (resultados en `docs/pruebas.md` sección 7). |
 | `docs/diseno/` | Referencias del rediseño visual (logo y patrón a evitar). |
 
 ## 9. Sistema publicado en internet (E12)

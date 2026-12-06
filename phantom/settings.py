@@ -91,8 +91,11 @@ WSGI_APPLICATION = "phantom.wsgi.application"
 
 
 # --- Base de datos: PostgreSQL (RNF11). La dirección viene de DATABASE_URL ---
+# Conexión reutilizable 10 min solo con Gunicorn (DEBUG=False: procesos fijos). En local, runserver
+# atiende cada petición en un hilo nuevo y las conexiones guardadas se acumulaban hasta agotar las
+# 100 que acepta PostgreSQL (defecto hallado en la prueba de tensión del 05/12/2026, docs/pruebas.md).
 DATABASES = {
-    "default": dj_database_url.parse(_variable("DATABASE_URL"), conn_max_age=600),
+    "default": dj_database_url.parse(_variable("DATABASE_URL"), conn_max_age=0 if DEBUG else 600),
 }
 if DATABASES["default"]["ENGINE"].endswith("postgresql"):
     # Si PostgreSQL no está encendido, avisar a los 5 segundos en vez de quedarse esperando.
