@@ -3,7 +3,7 @@
 Revisado el 05/12/2026. Aquí solo está lo que existe: dos servicios en internet (Render para la aplicación y Neon para la base de datos), el repositorio en GitHub y la versión local para exponer. **No hay** servidores propios, balanceador, firewall propio, servidor de respaldo ni tablets.
 
 - **Enlace:** https://phantom-pe.onrender.com
-- **Repositorio:** https://github.com/Joelsitoh/phantom-inventario (privado)
+- **Repositorio:** https://github.com/Joelsitoh/phantom-inventario (público, se puede ver sin cuenta)
 
 ## 1. Nodos
 
@@ -12,7 +12,7 @@ Revisado el 05/12/2026. Aquí solo está lo que existe: dos servicios en interne
 | «pc client» Navegador (1..*) | Cualquier PC, laptop o celular de una sede con un navegador actual. No se instala nada. | Chrome, Edge o Firefox actuales; HTML + CSS (Bootstrap 5 servido por el propio sistema); funciona sin JavaScript. Uno o más por sede (5 sedes en los datos demo: Trujillo, Chiclayo, Piura, Jockey Plaza y Plaza Norte). | `docs/pruebas.md` sección 6 |
 | «pc server» Render, servicio web `phantom-pe` | Servidor de aplicaciones en la nube (Render). Contiene la aplicación Django. | Plan **gratuito** (Free): 0.1 CPU y 512 MB de RAM. Región **Ohio (EE. UU.)**. Python **3.13.4**. Servidor **Gunicorn** con **2 procesos** (`WEB_CONCURRENCY=2`). Se «duerme» tras 15 minutos sin visitas y la primera visita tarda cerca de 1 minuto. Sin disco propio: todo lo que se guarda va a la base de datos. | `render.yaml`; Render, página de precios y https://render.com/docs/free (05/12/2026) |
 | «database server» Neon PostgreSQL | Base de datos administrada en la nube (Neon). | PostgreSQL; región **AWS US East 2 (Ohio)**; plan **gratuito**: 1 GB de almacenamiento por proyecto, cómputo que se apaga a los 5 minutos sin uso (scale to zero) y 100 horas-CU al mes. Conexión **directa** (sin «pooling»), cifrada con SSL. **Versión exacta de PostgreSQL: por confirmar** en la consola de Neon (no se pudo leer sin iniciar sesión; ver sección 7). | `sistema/README.md` sección 9; Neon, página de precios (05/12/2026) |
-| «storage»/artefacto: Repositorio GitHub | Código fuente (`sistema/`). Render lo descarga y despliega solo. | Git; rama `main`; repositorio privado. | `sistema/README.md` |
+| «storage»/artefacto: Repositorio GitHub | Código fuente (`sistema/`). Render lo descarga y despliega solo. | Git; rama `main`; repositorio público. | `sistema/README.md` |
 
 **Rutas de comunicación (asociaciones):**
 

@@ -99,7 +99,7 @@ Capas (RNF10): **plantilla** (`i_…` del informe) → **vista** (`views.py`, si
 
 ## 7. Subir a GitHub (lo hace un integrante, una sola vez)
 
-1. En https://github.com/new crear un repositorio **privado** llamado `phantom-inventario`, **sin** README ni .gitignore (ya existen aquí).
+1. En https://github.com/new crear un repositorio **público** llamado `phantom-inventario`, **sin** README ni .gitignore (ya existen aquí).
 2. En la carpeta `sistema/`:
    ```bash
    git remote add origin https://github.com/USUARIO/phantom-inventario.git
